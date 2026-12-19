@@ -4,7 +4,11 @@ import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/mongodb";
 import { Lead } from "@/models/Lead";
 import { getFormattedTimestamp, getTodayDDMMMYY } from "@/lib/leadOptions";
-import { invalidateDashboardCache } from "@/lib/cacheInvalidation";
+import {
+  getLeadsServerCache,
+  getLastInvalidationTimestamp,
+  invalidateDashboardCache,
+} from "@/lib/cacheInvalidation";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +35,7 @@ async function getNextUniqueId(): Promise<string> {
     { uniqueId: 1 }
   )
     .sort({ createdAt: -1 })
-    .limit(30)
+    .limit(10)
     .lean();
 
   let maxNum = 0;
@@ -45,9 +49,9 @@ async function getNextUniqueId(): Promise<string> {
     }
   }
 
-  // Fallback: If no recent matches found, check collection count + 1
+  // Fallback: If no recent matches found, use fast collection metadata count + 1
   if (maxNum === 0) {
-    const totalCount = await Lead.countDocuments();
+    const totalCount = await Lead.estimatedDocumentCount();
     return `SC-${totalCount + 1}`;
   }
 
@@ -79,14 +83,27 @@ export async function GET(req: Request) {
     const pageParam = searchParams.get("page");
     const limitParam = searchParams.get("limit");
 
-    // If agent, strictly restrict leads to only those assigned to this agent by callerName
-    let query: any = {};
-    if (session.role === "agent") {
-      const agentName = (session.name || "").trim();
-      query = {
-        callerName: { $regex: new RegExp(`^${agentName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") },
-      };
+    const agentName = (session.name || "").trim();
+    const isAgent = session.role === "agent";
+
+    // Server-side RAM cache (invalidated immediately on any lead mutation)
+    const cacheKey = `${session.role}__${isAgent ? agentName.toLowerCase() : "all"}__${view || "table"}__${pageParam || ""}__${limitParam || ""}`;
+    const leadsCache = getLeadsServerCache();
+    const cachedEntry = leadsCache.get(cacheKey);
+    const lastInvalidated = getLastInvalidationTimestamp();
+    const now = Date.now();
+    if (cachedEntry && now - cachedEntry.timestamp < 60000 && cachedEntry.timestamp >= lastInvalidated) {
+      return NextResponse.json(cachedEntry.data, {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+          "X-Cache": "HIT",
+          "X-Response-Time": `${Date.now() - startTime}ms`,
+        },
+      });
     }
+
+    // If agent, restrict leads to only those assigned to this agent (indexed case-insensitive collation)
+    const query: any = isAgent ? { callerName: agentName } : {};
 
     // Special lightweight view for dashboard calculations
     if (view === "dashboard") {
@@ -105,6 +122,11 @@ export async function GET(req: Request) {
         location: 1,
         otherCity: 1,
         lookingForTreatment: 1,
+        profileTestName: 1,
+        testName: 1,
+        testCount: 1,
+        testPrice: 1,
+        totalTestPrice: 1,
         teleconsultationSlot: 1,
         assignedDate: 1,
         assignedAt: 1,
@@ -118,28 +140,35 @@ export async function GET(req: Request) {
         subDispositions: 1,
         leadSource: 1,
         leadTimestamp: 1,
-        auditLogs: 1,
+        "auditLogs.timestamp": 1,
+        "auditLogs.performedBy": 1,
+        "auditLogs.changes.field": 1,
       };
 
-      const leads = await Lead.find(query)
+      let dashQuery = Lead.find(query)
         .select(dashboardProjection)
-        .sort({ createdAt: -1 })
-        .lean();
+        .sort({ createdAt: -1 });
+      if (isAgent) {
+        dashQuery = dashQuery.collation({ locale: "en", strength: 2 });
+      }
+      const leads = await dashQuery.lean();
+
+      const payload = { leads, totalCount: leads.length };
+      leadsCache.set(cacheKey, { data: payload, timestamp: now });
 
       return NextResponse.json(
-        { leads, totalCount: leads.length },
+        payload,
         {
           headers: {
             "Cache-Control": "no-store, max-age=0",
+            "X-Cache": "MISS",
+            "X-Response-Time": `${Date.now() - startTime}ms`,
           },
         }
       );
     }
 
     // Pagination parameters
-    // If limit is not specified or is "all" or "0", return all leads so client-side table
-    // has the full dataset for instant searching, filtering, and 100-per-page windowing.
-    // If an explicit numeric limit is specified (e.g. limit=50), apply server pagination.
     const hasExplicitNumericLimit = limitParam !== null && limitParam !== "" && limitParam !== "all" && limitParam !== "0";
     const page = Math.max(parseInt(pageParam || "1", 10) || 1, 1);
     const limit = hasExplicitNumericLimit
@@ -150,33 +179,43 @@ export async function GET(req: Request) {
 
     let leadQuery = Lead.find(query)
       .select(TABLE_VIEW_PROJECTION)
-      .sort({ createdAt: -1 })
-      .lean();
-
+      .sort({ createdAt: -1 });
+    if (isAgent) {
+      leadQuery = leadQuery.collation({ locale: "en", strength: 2 });
+    }
     if (limit > 0) {
       leadQuery = leadQuery.skip(skip).limit(limit);
     }
 
     const [leads, totalCount, nextUniqueId] = await Promise.all([
-      leadQuery,
-      Lead.countDocuments(query),
+      leadQuery.lean(),
+      limit > 0
+        ? (isAgent
+            ? Lead.countDocuments(query).collation({ locale: "en", strength: 2 })
+            : Lead.countDocuments(query))
+        : Promise.resolve(-1),
       getNextUniqueId(),
     ]);
 
-    const totalPages = limit > 0 ? Math.max(1, Math.ceil(totalCount / limit)) : 1;
+    const resolvedTotalCount = totalCount === -1 ? leads.length : totalCount;
+    const totalPages = limit > 0 ? Math.max(1, Math.ceil(resolvedTotalCount / limit)) : 1;
+
+    const payload = {
+      leads,
+      totalCount: resolvedTotalCount,
+      page,
+      limit: limit > 0 ? limit : resolvedTotalCount,
+      totalPages,
+      nextUniqueId,
+    };
+    leadsCache.set(cacheKey, { data: payload, timestamp: now });
 
     const response = NextResponse.json(
-      {
-        leads,
-        totalCount,
-        page,
-        limit: limit > 0 ? limit : totalCount,
-        totalPages,
-        nextUniqueId,
-      },
+      payload,
       {
         headers: {
           "Cache-Control": "no-store, max-age=0",
+          "X-Cache": "MISS",
           "X-Response-Time": `${Date.now() - startTime}ms`,
         },
       }

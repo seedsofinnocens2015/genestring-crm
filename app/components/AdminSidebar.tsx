@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { prefetchTabResources } from "@/lib/leadsCache";
 import {
   LayoutDashboard,
   Users,
@@ -76,6 +77,8 @@ export default function AdminSidebar({ user, onLogout }: AdminSidebarProps) {
                 <Link
                   key={item.name}
                   href={item.href}
+                  onMouseEnter={() => prefetchTabResources(item.href)}
+                  onFocus={() => prefetchTabResources(item.href)}
                   className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                     isActive
                       ? "bg-[#2A7146] text-white shadow-md shadow-[#2A7146]/25"

@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/mongodb";
 import { User } from "@/models/User";
 import bcrypt from "bcryptjs";
+import { invalidateMembersServerCache } from "@/lib/cacheInvalidation";
 
 const JWT_SECRET = process.env.JWT_SECRET || "default_jwt_secret_key";
 
@@ -54,7 +55,7 @@ export async function GET(
     const { id } = await params;
     await connectDB();
 
-    const member = await User.findById(id).select("-password");
+    const member = await User.findById(id).select("-password").lean();
     if (!member) {
       return NextResponse.json({ error: "Member not found" }, { status: 404 });
     }
@@ -154,6 +155,8 @@ export async function PUT(
       return NextResponse.json({ error: "Member not found" }, { status: 404 });
     }
 
+    invalidateMembersServerCache();
+
     return NextResponse.json({
       message: "Member updated successfully",
       member: updatedMember,
@@ -198,6 +201,7 @@ export async function DELETE(
     }
 
     await User.findByIdAndDelete(id);
+    invalidateMembersServerCache();
 
     return NextResponse.json({ message: "Member deleted successfully" });
   } catch (error: any) {

@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AgentSidebar from "@/app/components/AgentSidebar";
 import Footer from "@/app/components/Footer";
+import {
+  clearAllCrmCache,
+  getCachedAuthUser,
+  getCachedLeads,
+  setCachedAuthUser,
+  setCachedLeads,
+} from "@/lib/leadsCache";
 import {
   FolderKanban,
   CalendarCheck,
@@ -102,17 +109,25 @@ function getTodayISODate(): string {
 
 export default function AgentDashboard() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [leads, setLeads] = useState<Lead[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedUser = typeof window !== "undefined" ? getCachedAuthUser() : null;
+  const cachedDashLeads = typeof window !== "undefined" ? getCachedLeads("agent_dashboard") : null;
+  const [user, setUser] = useState<any>(() => cachedUser);
+  const [leads, setLeads] = useState<Lead[]>(() => cachedDashLeads?.leads || []);
+  const [loading, setLoading] = useState(() => !(cachedUser && cachedDashLeads));
   const [refreshing, setRefreshing] = useState(false);
   const [exportingExcel, setExportingExcel] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
+  const lastFetchAtRef = useRef<number>(0);
 
   // Daily Sheet Date Filter (defaults to today)
   const [selectedDate, setSelectedDate] = useState<string>(getTodayISODate());
 
-  const fetchDashboardData = async (isBackground = false) => {
+  const fetchDashboardData = async (isBackground = false, force = false) => {
+    const now = Date.now();
+    if (isBackground && !force && now - lastFetchAtRef.current < 15000) {
+      return;
+    }
+    lastFetchAtRef.current = now;
     try {
       if (!isBackground) {
         setRefreshing(true);
@@ -143,11 +158,13 @@ export default function AgentDashboard() {
         return;
       }
       setUser(authData.user);
+      setCachedAuthUser(authData.user);
 
       if (leadsRes.ok) {
         const leadsData = await leadsRes.json();
-        // Since role is "agent", /api/admin/leads already returns ONLY leads assigned to this caller
-        setLeads(leadsData.leads || []);
+        const loaded = leadsData.leads || [];
+        setLeads(loaded);
+        setCachedLeads("agent_dashboard", loaded);
       }
     } catch (err) {
       console.error("Agent Dashboard load error:", err);
@@ -161,7 +178,7 @@ export default function AgentDashboard() {
 
   useEffect(() => {
     // 1. Initial Load
-    fetchDashboardData();
+    fetchDashboardData(Boolean(cachedDashLeads));
 
     // 2. Real-time background safety sync (every 60 seconds)
     const interval = setInterval(() => {
@@ -170,7 +187,7 @@ export default function AgentDashboard() {
       }
     }, 60000);
 
-    // 3. Instant refresh on tab focus / visibility change
+    // 3. Instant refresh on tab focus / visibility change (with 15s cooldown)
     const handleVisibilityOrFocus = () => {
       if (typeof document !== "undefined" && !document.hidden) {
         fetchDashboardData(true);
@@ -182,14 +199,14 @@ export default function AgentDashboard() {
     // 4. Real-time Cross-tab/Window Broadcast Sync
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "surgical_crm_leads_updated") {
-        fetchDashboardData(true);
+        fetchDashboardData(true, true);
       }
     };
     window.addEventListener("storage", handleStorageChange);
 
     // 5. In-app custom event sync
     const handleCustomLeadUpdate = () => {
-      fetchDashboardData(true);
+      fetchDashboardData(true, true);
     };
     window.addEventListener("lead_updated", handleCustomLeadUpdate);
 
@@ -203,6 +220,7 @@ export default function AgentDashboard() {
   }, [router]);
 
   const handleLogout = async () => {
+    clearAllCrmCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/agent/login");
   };

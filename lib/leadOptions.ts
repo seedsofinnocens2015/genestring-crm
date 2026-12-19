@@ -366,10 +366,17 @@ export function getFormattedTimestamp(dateObj: Date = new Date()): string {
   return `${day}-${mmm}-${year}, ${strHours}:${minutes} ${ampm}`;
 }
 
+import {
+  invalidateDashboardStatsClientCache,
+  invalidateLeadsCache,
+} from "./leadsCache";
+
 // Trigger real-time sync across open tabs and inside the active session
 export function notifyLeadUpdated() {
   if (typeof window !== "undefined") {
     try {
+      invalidateLeadsCache();
+      invalidateDashboardStatsClientCache();
       localStorage.setItem("surgical_crm_leads_updated", Date.now().toString());
       window.dispatchEvent(new Event("lead_updated"));
     } catch {

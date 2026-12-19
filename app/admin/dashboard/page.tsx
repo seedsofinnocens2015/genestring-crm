@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, Fragment } from "react";
+import { useEffect, useState, useMemo, useRef, Fragment } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -34,7 +34,13 @@ import {
 import AdminSidebar from "@/app/components/AdminSidebar";
 import Footer from "@/app/components/Footer";
 import { getMonthFromDate } from "@/lib/leadOptions";
-import * as XLSX from "xlsx";
+import {
+  clearAllCrmCache,
+  getCachedAuthUser,
+  getCachedDashboardStats,
+  setCachedAuthUser,
+  setCachedDashboardStats,
+} from "@/lib/leadsCache";
 
 interface Lead {
   _id?: string;
@@ -224,9 +230,12 @@ function categorizeValidStatus(raw: string | undefined): "Valid" | "Invalid" | "
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const cachedUser = typeof window !== "undefined" ? getCachedAuthUser() : null;
+  const initialStats =
+    typeof window !== "undefined" ? getCachedDashboardStats("admin__All__All") : null;
+  const [user, setUser] = useState<any>(() => cachedUser);
   const [leads, setLeads] = useState<Lead[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !(cachedUser && initialStats));
   const [refreshing, setRefreshing] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState<string>("All");
   const [selectedLocation, setSelectedLocation] = useState<string>("All");
@@ -235,7 +244,8 @@ export default function AdminDashboard() {
   const [collapsedDispositions, setCollapsedDispositions] = useState<Record<string, boolean>>({});
   const [collapsedMonths, setCollapsedMonths] = useState<Record<string, boolean>>({});
 
-  const [serverStats, setServerStats] = useState<ServerStats | null>(null);
+  const [serverStats, setServerStats] = useState<ServerStats | null>(() => initialStats);
+  const lastFetchAtRef = useRef<number>(0);
 
   const toggleDispositionCollapse = (disp: string) => {
     setCollapsedDispositions((prev) => ({
@@ -253,9 +263,21 @@ export default function AdminDashboard() {
 
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
 
-  const fetchDashboardData = async (isBackground = false) => {
+  const fetchDashboardData = async (isBackground = false, force = false) => {
+    const now = Date.now();
+    if (isBackground && !force && now - lastFetchAtRef.current < 15000) {
+      return;
+    }
+    lastFetchAtRef.current = now;
+    const statsCacheKey = `admin__${selectedMonth}__${selectedLocation}`;
+    const cachedForFilter = getCachedDashboardStats(statsCacheKey);
+    if (cachedForFilter && !isBackground) {
+      setServerStats(cachedForFilter);
+      setLoading(false);
+    }
+
     try {
-      if (!isBackground) {
+      if (!isBackground && !cachedForFilter) {
         setRefreshing(true);
       }
       const [authRes, statsRes] = await Promise.all([
@@ -275,10 +297,12 @@ export default function AdminDashboard() {
         return;
       }
       setUser(authData.user);
+      setCachedAuthUser(authData.user);
 
       if (statsRes.ok) {
         const statsData = await statsRes.json();
         setServerStats(statsData);
+        setCachedDashboardStats(statsCacheKey, statsData);
         setLastUpdated(new Date());
       }
     } catch (err) {
@@ -292,18 +316,17 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
-    // 1. Initial Load
-    fetchDashboardData();
+    // 1. Initial Load (silent if already cached)
+    fetchDashboardData(Boolean(getCachedDashboardStats(`admin__${selectedMonth}__${selectedLocation}`)), true);
 
     // 2. Real-time background safety sync (every 60 seconds)
     const interval = setInterval(() => {
-      // Only poll when page/tab is currently visible
       if (typeof document !== "undefined" && !document.hidden) {
         fetchDashboardData(true);
       }
     }, 60000);
 
-    // 3. Instant refresh when user returns/switches back to this tab
+    // 3. Instant refresh when user returns/switches back to this tab (with 15s cooldown)
     const handleVisibilityOrFocus = () => {
       if (typeof document !== "undefined" && !document.hidden) {
         fetchDashboardData(true);
@@ -313,17 +336,16 @@ export default function AdminDashboard() {
     document.addEventListener("visibilitychange", handleVisibilityOrFocus);
 
     // 4. Real-time Cross-tab/Window Broadcast Sync
-    // When leads are added/updated/imported in another tab, this triggers immediately
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "surgical_crm_leads_updated") {
-        fetchDashboardData(true);
+        fetchDashboardData(true, true);
       }
     };
     window.addEventListener("storage", handleStorageChange);
 
-    // 5. In-app custom event sync (if actions happen within same app router session)
+    // 5. In-app custom event sync
     const handleCustomLeadUpdate = () => {
-      fetchDashboardData(true);
+      fetchDashboardData(true, true);
     };
     window.addEventListener("lead_updated", handleCustomLeadUpdate);
 
@@ -1298,7 +1320,8 @@ export default function AdminDashboard() {
   }, [leads, selectedLocation, serverStats]);
 
   // Export Active Table to Excel
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
+    const XLSX = await import("xlsx");
     const workbook = XLSX.utils.book_new();
 
       // 1. Lead Summary FTD
@@ -1514,6 +1537,7 @@ export default function AdminDashboard() {
   };
 
   const handleLogout = async () => {
+    clearAllCrmCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
   };

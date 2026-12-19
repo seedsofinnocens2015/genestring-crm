@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import {
   Users,
   UserPlus,
@@ -13,20 +14,36 @@ import {
 } from "lucide-react";
 import TeamLeaderSidebar from "@/app/components/TeamLeaderSidebar";
 import Footer from "@/app/components/Footer";
-import AddMemberModal from "@/app/components/AddMemberModal";
+import {
+  clearAllCrmCache,
+  getCachedAuthUser,
+  getCachedMembers,
+  setCachedAuthUser,
+  setCachedMembers,
+} from "@/lib/leadsCache";
+
+const AddMemberModal = dynamic(() => import("@/app/components/AddMemberModal"), {
+  ssr: false,
+});
 
 export default function TeamLeaderMembersPage() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [members, setMembers] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedUser = typeof window !== "undefined" ? getCachedAuthUser() : null;
+  const cachedMembers = typeof window !== "undefined" ? getCachedMembers() : null;
+  const [user, setUser] = useState<any>(() => cachedUser);
+  const [members, setMembers] = useState<any[]>(() =>
+    cachedMembers ? cachedMembers.filter((m: any) => m.role === "agent") : []
+  );
+  const [loading, setLoading] = useState(() => !(cachedUser && cachedMembers));
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
   const fetchSessionAndMembers = async () => {
     try {
-      // 1. Check Team Leader Auth
-      const meRes = await fetch("/api/auth/me");
+      const [meRes, membersRes] = await Promise.all([
+        fetch("/api/auth/me"),
+        fetch("/api/admin/members", { cache: "no-store" }),
+      ]);
       if (!meRes.ok) {
         router.push("/team-leader/login");
         return;
@@ -37,15 +54,13 @@ export default function TeamLeaderMembersPage() {
         return;
       }
       setUser(meData.user);
+      setCachedAuthUser(meData.user);
 
-      // 2. Fetch Members (no-cache)
-      const membersRes = await fetch("/api/admin/members", {
-        cache: "no-store",
-      });
       if (membersRes.ok) {
         const memData = await membersRes.json();
-        // Filter strictly to show only Agents (do not show Admin or Team Leaders)
-        const agentMembers = (memData.members || []).filter(
+        const allMembers = memData.members || [];
+        setCachedMembers(allMembers);
+        const agentMembers = allMembers.filter(
           (m: any) => m.role === "agent"
         );
         setMembers(agentMembers);
@@ -62,6 +77,7 @@ export default function TeamLeaderMembersPage() {
   }, []);
 
   const handleLogout = async () => {
+    clearAllCrmCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/team-leader/login");
   };

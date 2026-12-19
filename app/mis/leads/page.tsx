@@ -1,10 +1,15 @@
 "use client";
 
 import LeadSquaredFilter from "@/app/components/LeadSquaredFilter";
-import ManageColumnsModal, { ColumnItem } from "@/app/components/ManageColumnsModal";
+import type { ColumnItem } from "@/app/components/ManageColumnsModal";
 import { renderLeadTableCell } from "@/app/components/LeadTableCellRenderer";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
+
+const ManageColumnsModal = dynamic(() => import("@/app/components/ManageColumnsModal"), {
+  ssr: false,
+});
 import {
   FolderKanban,
   Phone,
@@ -43,7 +48,10 @@ import {
   notifyLeadUpdated,
 } from "@/lib/leadOptions";
 import {
+  clearAllCrmCache,
+  getCachedAuthUser,
   getCachedLeads,
+  setCachedAuthUser,
   setCachedLeads,
   setCachedLeadDetail,
 } from "@/lib/leadsCache";
@@ -159,7 +167,8 @@ export default function MISLeadsPage() {
   const router = useRouter();
   // Instant preview from in-memory cache (0ms loading time)
   const cachedInitial = typeof window !== "undefined" ? getCachedLeads("mis") : null;
-  const [user, setUser] = useState<any>(null);
+  const cachedUser = typeof window !== "undefined" ? getCachedAuthUser() : null;
+  const [user, setUser] = useState<any>(() => cachedUser);
   const [leads, setLeads] = useState<any[]>(() => cachedInitial?.leads || []);
   const [loading, setLoading] = useState(() => !cachedInitial);
   const [searchQuery, setSearchQuery] = useState("");
@@ -570,6 +579,7 @@ export default function MISLeadsPage() {
         return;
       }
       setUser(meData.user);
+      setCachedAuthUser(meData.user);
 
       if (leadsRes.ok) {
         const leadsData = await leadsRes.json();
@@ -590,6 +600,7 @@ export default function MISLeadsPage() {
   }, []);
 
   const handleLogout = async () => {
+    clearAllCrmCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/mis/login");
   };

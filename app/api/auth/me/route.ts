@@ -6,6 +6,8 @@ import { User } from "@/models/User";
 
 const JWT_SECRET = process.env.JWT_SECRET || "default_jwt_secret_key";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const cookieStore = await cookies();
@@ -17,7 +19,7 @@ export async function GET() {
 
     const decoded = jwt.verify(token, JWT_SECRET) as any;
     await connectDB();
-    const user = await User.findById(decoded.id).select("-password");
+    const user = await User.findById(decoded.id).select("-password").lean();
 
     if (!user) {
       return NextResponse.json({ user: null }, { status: 401 });

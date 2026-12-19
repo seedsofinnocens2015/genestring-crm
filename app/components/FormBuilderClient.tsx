@@ -32,6 +32,14 @@ import {
   VALID_STATUS_LIST,
   SUB_DISPOSITIONS_MAP,
 } from "@/lib/leadOptions";
+import {
+  clearAllCrmCache,
+  getCachedAuthUser,
+  getCachedFormConfig,
+  invalidateFormConfigClientCache,
+  setCachedAuthUser,
+  setCachedFormConfig,
+} from "@/lib/leadsCache";
 
 interface FormBuilderClientProps {
   role: "admin" | "team_leader";
@@ -46,20 +54,32 @@ const SECTION_META = [
 
 export default function FormBuilderClient({ role }: FormBuilderClientProps) {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const cachedUser = typeof window !== "undefined" ? getCachedAuthUser() : null;
+  const cachedCfg = typeof window !== "undefined" ? getCachedFormConfig() : null;
+  const [user, setUser] = useState<any>(() => cachedUser);
+  const [loading, setLoading] = useState(() => !(cachedUser && cachedCfg));
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [error, setError] = useState("");
 
-  const [fields, setFields] = useState<IFormField[]>([]);
+  const [fields, setFields] = useState<IFormField[]>(() =>
+    cachedCfg?.fields
+      ? cachedCfg.fields.filter(
+          (f: IFormField) => f.id !== "dispositions" && f.id !== "validStatus"
+        )
+      : []
+  );
   const [draggedFieldId, setDraggedFieldId] = useState<string | null>(null);
 
   // Sub Disposition Mappings (Auto selection dictionary)
   const [subDispositionMappings, setSubDispositionMappings] = useState<
     Record<string, { disposition: string; validStatus: string }>
-  >({ ...SUB_DISPOSITIONS_MAP });
+  >(() =>
+    cachedCfg?.subDispositionMappings && Object.keys(cachedCfg.subDispositionMappings).length > 0
+      ? cachedCfg.subDispositionMappings
+      : { ...SUB_DISPOSITIONS_MAP }
+  );
 
   // Edit / Add Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -77,7 +97,10 @@ export default function FormBuilderClient({ role }: FormBuilderClientProps) {
   useEffect(() => {
     async function init() {
       try {
-        const meRes = await fetch("/api/auth/me");
+        const [meRes, configRes] = await Promise.all([
+          fetch("/api/auth/me"),
+          fetch("/api/admin/form-config"),
+        ]);
         if (!meRes.ok) {
           router.push(role === "admin" ? "/admin/login" : "/team-leader/login");
           return;
@@ -92,11 +115,13 @@ export default function FormBuilderClient({ role }: FormBuilderClientProps) {
           return;
         }
         setUser(meData.user);
+        setCachedAuthUser(meData.user);
 
-        // Fetch form configuration
-        const configRes = await fetch("/api/admin/form-config");
         if (configRes.ok) {
           const cData = await configRes.json();
+          if (cData.config) {
+            setCachedFormConfig(cData.config);
+          }
           if (cData.config?.fields) {
             // Filter out standalone dispositions and validStatus from form builder as they auto-derive from Sub Dispositions
             const filteredFields = cData.config.fields.filter(
@@ -123,6 +148,7 @@ export default function FormBuilderClient({ role }: FormBuilderClientProps) {
   }, [role, router]);
 
   const handleLogout = async () => {
+    clearAllCrmCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push(role === "admin" ? "/admin/login" : "/team-leader/login");
   };
@@ -290,6 +316,8 @@ export default function FormBuilderClient({ role }: FormBuilderClientProps) {
       if (!res.ok) {
         throw new Error(data.error || "Failed to save form configuration");
       }
+      if (data.config) setCachedFormConfig(data.config);
+      else invalidateFormConfigClientCache();
       setToastMessage("Form configuration saved successfully! All panels updated.");
       setTimeout(() => setToastMessage(""), 4000);
     } catch (err: any) {
@@ -310,6 +338,8 @@ export default function FormBuilderClient({ role }: FormBuilderClientProps) {
       const res = await fetch("/api/admin/form-config/reset", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to reset");
+      if (data.config) setCachedFormConfig(data.config);
+      else invalidateFormConfigClientCache();
       if (data.config?.fields) {
         const filteredFields = data.config.fields.filter(
           (f: IFormField) => f.id !== "dispositions" && f.id !== "validStatus"
@@ -404,6 +434,7 @@ export default function FormBuilderClient({ role }: FormBuilderClientProps) {
           }),
         });
         if (res.ok) {
+          invalidateFormConfigClientCache();
           setToastMessage(`"${fieldToSave.label}" saved and updated successfully!`);
           setTimeout(() => setToastMessage(""), 4000);
         }

@@ -1,10 +1,19 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import TeamLeaderSidebar from "@/app/components/TeamLeaderSidebar";
 import Footer from "@/app/components/Footer";
+import {
+  clearAllCrmCache,
+  getCachedAuthUser,
+  getCachedDashboardStats,
+  getCachedMembers,
+  setCachedAuthUser,
+  setCachedDashboardStats,
+  setCachedMembers,
+} from "@/lib/leadsCache";
 import {
   FolderKanban,
   CheckCircle2,
@@ -73,14 +82,25 @@ function categorizeDisposition(
 
 export default function TeamLeaderDashboard() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const cachedUser = typeof window !== "undefined" ? getCachedAuthUser() : null;
+  const cachedStats = typeof window !== "undefined" ? getCachedDashboardStats("team_leader__All__All") : null;
+  const cachedMembers = typeof window !== "undefined" ? getCachedMembers() : null;
+  const [user, setUser] = useState<any>(() => cachedUser);
   const [leads, setLeads] = useState<Lead[]>([]);
-  const [members, setMembers] = useState<Member[]>([]);
-  const [serverLeadMetrics, setServerLeadMetrics] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [members, setMembers] = useState<Member[]>(() =>
+    cachedMembers ? cachedMembers.filter((m: any) => m.role === "agent") : []
+  );
+  const [serverLeadMetrics, setServerLeadMetrics] = useState<any>(() => cachedStats?.metrics || null);
+  const [loading, setLoading] = useState(() => !(cachedUser && cachedStats && cachedMembers));
   const [refreshing, setRefreshing] = useState(false);
+  const lastFetchAtRef = useRef<number>(0);
 
-  const fetchDashboardData = async (isBackground = false) => {
+  const fetchDashboardData = async (isBackground = false, force = false) => {
+    const now = Date.now();
+    if (isBackground && !force && now - lastFetchAtRef.current < 15000) {
+      return;
+    }
+    lastFetchAtRef.current = now;
     try {
       if (!isBackground) {
         setRefreshing(true);
@@ -111,9 +131,11 @@ export default function TeamLeaderDashboard() {
         return;
       }
       setUser(authData.user);
+      setCachedAuthUser(authData.user);
 
       if (statsRes.ok) {
         const statsData = await statsRes.json();
+        setCachedDashboardStats("team_leader__All__All", statsData);
         if (statsData.metrics) {
           setServerLeadMetrics(statsData.metrics);
         }
@@ -121,8 +143,9 @@ export default function TeamLeaderDashboard() {
 
       if (membersRes.ok) {
         const membersData = await membersRes.json();
-        // Filter strictly to show only Agents
-        const agents = (membersData.members || []).filter(
+        const allMembers = membersData.members || [];
+        setCachedMembers(allMembers);
+        const agents = allMembers.filter(
           (m: any) => m.role === "agent"
         );
         setMembers(agents);
@@ -139,7 +162,7 @@ export default function TeamLeaderDashboard() {
 
   useEffect(() => {
     // 1. Initial Load
-    fetchDashboardData();
+    fetchDashboardData(Boolean(cachedStats));
 
     // 2. Real-time background safety sync (every 60 seconds)
     const interval = setInterval(() => {
@@ -148,7 +171,7 @@ export default function TeamLeaderDashboard() {
       }
     }, 60000);
 
-    // 3. Instant refresh on tab focus / visibility change
+    // 3. Instant refresh on tab focus / visibility change (with 15s cooldown)
     const handleVisibilityOrFocus = () => {
       if (typeof document !== "undefined" && !document.hidden) {
         fetchDashboardData(true);
@@ -160,14 +183,14 @@ export default function TeamLeaderDashboard() {
     // 4. Real-time Cross-tab/Window Broadcast Sync
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "surgical_crm_leads_updated") {
-        fetchDashboardData(true);
+        fetchDashboardData(true, true);
       }
     };
     window.addEventListener("storage", handleStorageChange);
 
     // 5. In-app custom event sync
     const handleCustomLeadUpdate = () => {
-      fetchDashboardData(true);
+      fetchDashboardData(true, true);
     };
     window.addEventListener("lead_updated", handleCustomLeadUpdate);
 
@@ -181,6 +204,7 @@ export default function TeamLeaderDashboard() {
   }, [router]);
 
   const handleLogout = async () => {
+    clearAllCrmCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/team-leader/login");
   };

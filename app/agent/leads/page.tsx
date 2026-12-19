@@ -1,10 +1,11 @@
 "use client";
 
 import LeadSquaredFilter from "@/app/components/LeadSquaredFilter";
-import ManageColumnsModal, { ColumnItem } from "@/app/components/ManageColumnsModal";
+import type { ColumnItem } from "@/app/components/ManageColumnsModal";
 import { renderLeadTableCell } from "@/app/components/LeadTableCellRenderer";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import {
   FolderKanban,
   UserPlus,
@@ -36,7 +37,13 @@ import {
 } from "lucide-react";
 import AgentSidebar from "@/app/components/AgentSidebar";
 import Footer from "@/app/components/Footer";
-import AddLeadModal from "@/app/components/AddLeadModal";
+
+const AddLeadModal = dynamic(() => import("@/app/components/AddLeadModal"), {
+  ssr: false,
+});
+const ManageColumnsModal = dynamic(() => import("@/app/components/ManageColumnsModal"), {
+  ssr: false,
+});
 import {
   LOCATIONS,
   TREATMENTS,
@@ -46,7 +53,10 @@ import {
   notifyLeadUpdated,
 } from "@/lib/leadOptions";
 import {
+  clearAllCrmCache,
+  getCachedAuthUser,
   getCachedLeads,
+  setCachedAuthUser,
   setCachedLeads,
   setCachedLeadDetail,
 } from "@/lib/leadsCache";
@@ -162,7 +172,8 @@ export default function AgentLeadsPage() {
   const router = useRouter();
   // Instant preview from in-memory cache (0ms loading time)
   const cachedInitial = typeof window !== "undefined" ? getCachedLeads("agent") : null;
-  const [user, setUser] = useState<any>(null);
+  const cachedUser = typeof window !== "undefined" ? getCachedAuthUser() : null;
+  const [user, setUser] = useState<any>(() => cachedUser);
   const [leads, setLeads] = useState<any[]>(() => cachedInitial?.leads || []);
   const [nextUniqueId, setNextUniqueId] = useState<string>(() => cachedInitial?.nextUniqueId || "SC-1");
   const [loading, setLoading] = useState(() => !cachedInitial);
@@ -389,8 +400,14 @@ export default function AgentLeadsPage() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const lastFetchAtRef = useRef<number>(0);
 
-  const fetchSessionAndLeads = async (isBackground = false) => {
+  const fetchSessionAndLeads = async (isBackground = false, force = false) => {
+    const now = Date.now();
+    if (isBackground && !force && now - lastFetchAtRef.current < 15000) {
+      return;
+    }
+    lastFetchAtRef.current = now;
     try {
       if (!isBackground && leads.length === 0) {
         setRefreshing(true);
@@ -415,6 +432,7 @@ export default function AgentLeadsPage() {
         return;
       }
       setUser(meData.user);
+      setCachedAuthUser(meData.user);
 
       if (leadsRes.ok) {
         const leadsData = await leadsRes.json();
@@ -437,8 +455,8 @@ export default function AgentLeadsPage() {
   };
 
   useEffect(() => {
-    // 1. Initial Load from DB
-    fetchSessionAndLeads();
+    // 1. Initial Load from DB (background if already cached)
+    fetchSessionAndLeads(Boolean(cachedInitial), true);
 
     // 2. Real-time background safety sync (every 60 seconds) from MongoDB
     const interval = setInterval(() => {
@@ -447,7 +465,7 @@ export default function AgentLeadsPage() {
       }
     }, 60000);
 
-    // 3. Instant refresh on tab focus / visibility change
+    // 3. Instant refresh on tab focus / visibility change (with 15s cooldown)
     const handleVisibilityOrFocus = () => {
       if (typeof document !== "undefined" && !document.hidden) {
         fetchSessionAndLeads(true);
@@ -459,14 +477,14 @@ export default function AgentLeadsPage() {
     // 4. Real-time Cross-tab Sync event
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "surgical_crm_leads_updated") {
-        fetchSessionAndLeads(true);
+        fetchSessionAndLeads(true, true);
       }
     };
     window.addEventListener("storage", handleStorageChange);
 
     // 5. In-app custom event sync
     const handleCustomLeadUpdate = () => {
-      fetchSessionAndLeads(true);
+      fetchSessionAndLeads(true, true);
     };
     window.addEventListener("lead_updated", handleCustomLeadUpdate);
 
@@ -480,6 +498,7 @@ export default function AgentLeadsPage() {
   }, []);
 
   const handleLogout = async () => {
+    clearAllCrmCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/agent/login");
   };

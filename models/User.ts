@@ -54,6 +54,8 @@ const UserSchema = new Schema<IUser>(
   { timestamps: true }
 );
 
+UserSchema.index({ role: 1, createdAt: -1 });
+
 if (process.env.NODE_ENV !== "production") {
   delete (mongoose.models as any).User;
 }

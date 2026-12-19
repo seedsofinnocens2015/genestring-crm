@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import {
   Users,
   UserPlus,
@@ -17,21 +18,35 @@ import {
 } from "lucide-react";
 import AdminSidebar from "@/app/components/AdminSidebar";
 import Footer from "@/app/components/Footer";
-import AddMemberModal from "@/app/components/AddMemberModal";
+import {
+  clearAllCrmCache,
+  getCachedAuthUser,
+  getCachedMembers,
+  setCachedAuthUser,
+  setCachedMembers,
+} from "@/lib/leadsCache";
+
+const AddMemberModal = dynamic(() => import("@/app/components/AddMemberModal"), {
+  ssr: false,
+});
 
 export default function AdminMembersPage() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [members, setMembers] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedUser = typeof window !== "undefined" ? getCachedAuthUser() : null;
+  const cachedMembers = typeof window !== "undefined" ? getCachedMembers() : null;
+  const [user, setUser] = useState<any>(() => cachedUser);
+  const [members, setMembers] = useState<any[]>(() => cachedMembers || []);
+  const [loading, setLoading] = useState(() => !(cachedUser && cachedMembers));
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [filterRole, setFilterRole] = useState<string>("all");
   const [toastMessage, setToastMessage] = useState("");
 
   const fetchSessionAndMembers = async () => {
     try {
-      // 1. Check Admin Auth
-      const meRes = await fetch("/api/auth/me");
+      const [meRes, membersRes] = await Promise.all([
+        fetch("/api/auth/me"),
+        fetch("/api/admin/members", { cache: "no-store" }),
+      ]);
       if (!meRes.ok) {
         router.push("/admin/login");
         return;
@@ -42,14 +57,13 @@ export default function AdminMembersPage() {
         return;
       }
       setUser(meData.user);
+      setCachedAuthUser(meData.user);
 
-      // 2. Fetch Members (no-cache)
-      const membersRes = await fetch("/api/admin/members", {
-        cache: "no-store",
-      });
       if (membersRes.ok) {
         const memData = await membersRes.json();
-        setMembers(memData.members || []);
+        const loaded = memData.members || [];
+        setMembers(loaded);
+        setCachedMembers(loaded);
       }
     } catch (err) {
       console.error(err);
@@ -63,20 +77,27 @@ export default function AdminMembersPage() {
   }, []);
 
   const handleLogout = async () => {
+    clearAllCrmCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
   };
 
   const handleMemberAdded = (newMember: any) => {
-    setMembers((prev) => [newMember, ...prev]);
+    setMembers((prev) => {
+      const next = [newMember, ...prev];
+      setCachedMembers(next);
+      return next;
+    });
     setToastMessage(`${newMember.name} has been added successfully!`);
     setTimeout(() => setToastMessage(""), 4000);
   };
 
   const handleMemberUpdated = (updatedMember: any) => {
-    setMembers((prev) =>
-      prev.map((m) => (m._id === updatedMember._id ? updatedMember : m))
-    );
+    setMembers((prev) => {
+      const next = prev.map((m) => (m._id === updatedMember._id ? updatedMember : m));
+      setCachedMembers(next);
+      return next;
+    });
     setToastMessage(`${updatedMember.name}'s status has been updated!`);
     setTimeout(() => setToastMessage(""), 4000);
   };

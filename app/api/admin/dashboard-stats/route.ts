@@ -4,7 +4,11 @@ import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/mongodb";
 import { Lead } from "@/models/Lead";
 
-import { getDashboardCache, getLastInvalidationTimestamp } from "@/lib/cacheInvalidation";
+import {
+  getDashboardCache,
+  getDashboardRawLeadsCache,
+  getLastInvalidationTimestamp,
+} from "@/lib/cacheInvalidation";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +28,7 @@ async function verifyAuth() {
   }
 }
 
-const CACHE_TTL_MS = 15000; // 15 seconds fresh cache window
+const CACHE_TTL_MS = 120000; // 2 minutes fresh cache window (invalidated immediately on writes)
 
 // Helper functions for categorization and sorting
 function getMonthFromDate(dateStr: string): string {
@@ -136,19 +140,21 @@ export async function GET(req: Request) {
       });
     }
 
-    await connectDB();
+    const rawCacheKey = `${userRole}__${userRole === "agent" ? userName.toLowerCase() : "all"}`;
+    const rawLeadsCache = getDashboardRawLeadsCache();
+    const cachedRaw = rawLeadsCache.get(rawCacheKey);
 
-    // Role-based scoping query
-    let query: any = {};
-    if (userRole === "agent") {
-      query.callerName = {
-        $regex: new RegExp(`^${userName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"),
-      };
-    }
+    let leads: any[];
+    if (cachedRaw && now - cachedRaw.timestamp < CACHE_TTL_MS && cachedRaw.timestamp >= lastInvalidated) {
+      leads = cachedRaw.data;
+    } else {
+      await connectDB();
 
-    // Lightweight projection containing only necessary matrix keys
-    const leads = await Lead.find(query)
-      .select({
+      // Role-based scoping query (indexed collation for agent)
+      const query: any = userRole === "agent" ? { callerName: userName } : {};
+
+      // Lightweight projection containing only necessary matrix keys (no DB sort needed)
+      let leadsQuery = Lead.find(query).select({
         month: 1,
         date: 1,
         appointmentMonth: 1,
@@ -165,9 +171,13 @@ export async function GET(req: Request) {
         surgeryPaymentReceived: 1,
         subDispositions: 1,
         leadSource: 1,
-      })
-      .sort({ createdAt: -1 })
-      .lean();
+      });
+      if (userRole === "agent") {
+        leadsQuery = leadsQuery.collation({ locale: "en", strength: 2 });
+      }
+      leads = await leadsQuery.lean();
+      rawLeadsCache.set(rawCacheKey, { data: leads, timestamp: now });
+    }
 
     // 1. Compute Distinct Months & Locations
     const monthSet = new Set<string>();

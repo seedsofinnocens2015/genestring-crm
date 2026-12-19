@@ -5,6 +5,11 @@ import { connectDB } from "@/lib/mongodb";
 import { FormConfig } from "@/models/FormConfig";
 import { DEFAULT_FORM_FIELDS } from "@/lib/defaultFormFields";
 import { SUB_DISPOSITIONS_MAP } from "@/lib/leadOptions";
+import {
+  getFormConfigServerCache,
+  setFormConfigServerCache,
+  invalidateFormConfigServerCache,
+} from "@/lib/cacheInvalidation";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +40,11 @@ export async function GET() {
     const session = await verifyAuth();
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const cachedCfg = getFormConfigServerCache();
+    if (cachedCfg && Date.now() - cachedCfg.timestamp < 10 * 60 * 1000) {
+      return NextResponse.json({ config: cachedCfg.data }, { headers: { "X-Cache": "HIT" } });
     }
 
     await connectDB();
@@ -121,6 +131,8 @@ export async function GET() {
       }
     }
 
+    setFormConfigServerCache(config);
+
     return NextResponse.json({ config });
   } catch (error: any) {
     console.error("Error fetching form-config:", error);
@@ -152,6 +164,11 @@ export async function PUT(req: Request) {
       );
     }
 
+    const cachedCfg = getFormConfigServerCache();
+    if (cachedCfg && Date.now() - cachedCfg.timestamp < 10 * 60 * 1000) {
+      return NextResponse.json({ config: cachedCfg.data }, { headers: { "X-Cache": "HIT" } });
+    }
+
     await connectDB();
 
     const updateData: any = {
@@ -173,6 +190,8 @@ export async function PUT(req: Request) {
       { $set: updateData },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
+
+    invalidateFormConfigServerCache();
 
     return NextResponse.json({
       message: "Form configuration saved successfully",
@@ -198,6 +217,11 @@ export async function POST(req: Request) {
       );
     }
 
+    const cachedCfg = getFormConfigServerCache();
+    if (cachedCfg && Date.now() - cachedCfg.timestamp < 10 * 60 * 1000) {
+      return NextResponse.json({ config: cachedCfg.data }, { headers: { "X-Cache": "HIT" } });
+    }
+
     await connectDB();
 
     let config = await FormConfig.findOne();
@@ -218,6 +242,7 @@ export async function POST(req: Request) {
     }
 
     await config.save();
+    invalidateFormConfigServerCache();
 
     return NextResponse.json({
       message: "Form configuration reset to default successfully",

@@ -4,6 +4,11 @@ import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/mongodb";
 import { User } from "@/models/User";
 import bcrypt from "bcryptjs";
+import {
+  getMembersServerCache,
+  setMembersServerCache,
+  invalidateMembersServerCache,
+} from "@/lib/cacheInvalidation";
 
 const JWT_SECRET = process.env.JWT_SECRET || "default_jwt_secret_key";
 
@@ -58,6 +63,19 @@ export async function GET() {
       );
     }
 
+    const cachedMembers = getMembersServerCache();
+    if (cachedMembers && Date.now() - cachedMembers.timestamp < 5 * 60 * 1000) {
+      return NextResponse.json(
+        { members: cachedMembers.data },
+        {
+          headers: {
+            "Cache-Control": "no-store, max-age=0, must-revalidate",
+            "X-Cache": "HIT",
+          },
+        }
+      );
+    }
+
     await connectDB();
     const members = await User.find({
       role: { $in: ["team_leader", "agent", "mis", "marketing"] },
@@ -66,11 +84,14 @@ export async function GET() {
       .sort({ createdAt: -1 })
       .lean();
 
+    setMembersServerCache(members);
+
     return NextResponse.json(
       { members },
       {
         headers: {
           "Cache-Control": "no-store, max-age=0, must-revalidate",
+          "X-Cache": "MISS",
         },
       }
     );
@@ -139,6 +160,8 @@ export async function POST(req: Request) {
       role,
       createdBy: authUser.id,
     });
+
+    invalidateMembersServerCache();
 
     const roleName = role === "team_leader" ? "Team Leader" : role === "mis" ? "MIS" : role === "marketing" ? "Marketing" : "Agent";
 

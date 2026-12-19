@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import {
   FolderKanban,
   UserPlus,
@@ -42,11 +43,19 @@ import {
 } from "lucide-react";
 import AdminSidebar from "@/app/components/AdminSidebar";
 import Footer from "@/app/components/Footer";
-import AddLeadModal from "@/app/components/AddLeadModal";
-import UploadLeadsModal from "@/app/components/UploadLeadsModal";
 import LeadSquaredFilter from "@/app/components/LeadSquaredFilter";
-import ManageColumnsModal, { ColumnItem } from "@/app/components/ManageColumnsModal";
+import type { ColumnItem } from "@/app/components/ManageColumnsModal";
 import { renderLeadTableCell } from "@/app/components/LeadTableCellRenderer";
+
+const AddLeadModal = dynamic(() => import("@/app/components/AddLeadModal"), {
+  ssr: false,
+});
+const UploadLeadsModal = dynamic(() => import("@/app/components/UploadLeadsModal"), {
+  ssr: false,
+});
+const ManageColumnsModal = dynamic(() => import("@/app/components/ManageColumnsModal"), {
+  ssr: false,
+});
 import {
   LOCATIONS,
   TREATMENTS,
@@ -56,9 +65,14 @@ import {
   notifyLeadUpdated,
 } from "@/lib/leadOptions";
 import {
+  clearAllCrmCache,
+  getCachedAuthUser,
   getCachedLeads,
+  getCachedMembers,
+  setCachedAuthUser,
   setCachedLeads,
   setCachedLeadDetail,
+  setCachedMembers,
   invalidateLeadsCache,
 } from "@/lib/leadsCache";
 
@@ -173,7 +187,8 @@ export default function AdminLeadsPage() {
   const router = useRouter();
   // Initialize leads immediately from memory cache if available (0ms loading time!)
   const cachedInitial = typeof window !== "undefined" ? getCachedLeads("admin") : null;
-  const [user, setUser] = useState<any>(null);
+  const cachedUser = typeof window !== "undefined" ? getCachedAuthUser() : null;
+  const [user, setUser] = useState<any>(() => cachedUser);
   const [leads, setLeads] = useState<any[]>(() => cachedInitial?.leads || []);
   const [nextUniqueId, setNextUniqueId] = useState<string>(() => cachedInitial?.nextUniqueId || "SC-1");
   const [loading, setLoading] = useState(() => !cachedInitial);
@@ -386,7 +401,10 @@ export default function AdminLeadsPage() {
   const [bulkTargetField, setBulkTargetField] = useState<string>("");
   const [bulkTargetValue, setBulkTargetValue] = useState<string>("");
   const [isBulkUpdating, setIsBulkUpdating] = useState(false);
-  const [callerOptions, setCallerOptions] = useState<string[]>([]);
+  const [callerOptions, setCallerOptions] = useState<string[]>(() => {
+    const cachedMems = typeof window !== "undefined" ? getCachedMembers() : null;
+    return cachedMems ? cachedMems.map((m: any) => m.name).filter(Boolean) : [];
+  });
   const [isMoreActionsOpen, setIsMoreActionsOpen] = useState(false);
   const moreActionsRef = useRef<HTMLDivElement>(null);
 
@@ -929,10 +947,13 @@ export default function AdminLeadsPage() {
         return;
       }
       setUser(meData.user);
+      setCachedAuthUser(meData.user);
 
       if (membersRes && membersRes.ok) {
         const mData = await membersRes.json();
-        const names = (mData.members || [])
+        const memList = mData.members || [];
+        setCachedMembers(memList);
+        const names = memList
           .map((m: any) => m.name)
           .filter(Boolean);
         setCallerOptions(names);
@@ -960,6 +981,7 @@ export default function AdminLeadsPage() {
   }, []);
 
   const handleLogout = async () => {
+    clearAllCrmCache();
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
   };

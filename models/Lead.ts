@@ -342,11 +342,22 @@ const LeadSchema = new Schema<ILead>(
 // High-Performance Query & Sorting Indexes
 LeadSchema.index({ createdAt: -1 });
 LeadSchema.index({ callerName: 1, createdAt: -1 });
+LeadSchema.index(
+  { callerName: 1, createdAt: -1 },
+  { name: "callerName_ci_createdAt_idx", collation: { locale: "en", strength: 2 } }
+);
 LeadSchema.index({ followUpDate: 1 });
 LeadSchema.index({ date: 1 });
+LeadSchema.index({ month: 1 });
 LeadSchema.index({ location: 1 });
 LeadSchema.index({ dispositions: 1 });
 LeadSchema.index({ subDispositions: 1 });
+LeadSchema.index({ validStatus: 1 });
+LeadSchema.index({ leadSource: 1 });
+LeadSchema.index({ appointmentDate: 1 });
+LeadSchema.index({ surgeryDate: 1 });
+LeadSchema.index({ mobileNumber: 1 });
+LeadSchema.index({ alternateNumber: 1 });
 
 if (process.env.NODE_ENV !== "production") {
   delete (mongoose.models as any).Lead;
