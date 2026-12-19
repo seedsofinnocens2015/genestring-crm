@@ -59,27 +59,27 @@ export default function AdminMemberDetailPage({
   const [error, setError] = useState("");
   const [toastMessage, setToastMessage] = useState("");
 
-// Categorize raw disposition into standard metric buckets
-function categorizeDisposition(
-  raw: string | undefined
-): "Closed" | "Contact Attempt" | "Contacted" | "Converted" | "Other" {
-  if (!raw) return "Other";
-  const str = raw.trim().toLowerCase();
-  if (str === "closed") return "Closed";
-  if (str === "contact attempt" || str.includes("attempt"))
-    return "Contact Attempt";
-  if (str === "contacted") return "Contacted";
-  if (str === "converted") return "Converted";
-  return "Other";
-}
+  // Categorize raw disposition into standard metric buckets
+  function categorizeDisposition(
+    raw: string | undefined
+  ): "Closed" | "Contact Attempt" | "Contacted" | "Converted" | "Other" {
+    if (!raw) return "Other";
+    const str = raw.trim().toLowerCase();
+    if (str === "closed") return "Closed";
+    if (str === "contact attempt" || str.includes("attempt"))
+      return "Contact Attempt";
+    if (str === "contacted") return "Contacted";
+    if (str === "converted") return "Converted";
+    return "Other";
+  }
 
-function getTodayISODate(): string {
-  const d = new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+  function getTodayISODate(): string {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
 
   const [formData, setFormData] = useState({
     name: "",
@@ -349,7 +349,7 @@ function getTodayISODate(): string {
         "Mobile Number": lead.mobileNumber || "-",
         "Caller Name": lead.callerName || "-",
         "Location": lead.location || lead.otherCity || "-",
-        "Looking For Treatment": lead.lookingForTreatment || "-",
+        "Looking for Test": lead.lookingForTreatment || "-",
         "Sub Dispositions": lead.subDispositions || "-",
         "Dispositions": lead.dispositions || "-",
         "Valid Status": lead.validStatus || "-",
@@ -513,10 +513,10 @@ function getTodayISODate(): string {
                 {formData.role === "team_leader"
                   ? "TEAM LEADER"
                   : formData.role === "mis"
-                  ? "MIS"
-                  : formData.role === "marketing"
-                  ? "MARKETING"
-                  : "AGENT"}
+                    ? "MIS"
+                    : formData.role === "marketing"
+                      ? "MARKETING"
+                      : "AGENT"}
               </span>
               <h1 className="text-sm sm:text-base font-bold text-black truncate max-w-[200px] sm:max-w-md">
                 {formData.name || "Member Profile"}
@@ -583,11 +583,10 @@ function getTodayISODate(): string {
           <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div className="flex items-center gap-5">
               <div
-                className={`w-20 h-20 rounded-2xl flex items-center justify-center font-extrabold text-3xl uppercase shadow-sm shrink-0 ${
-                  formData.role === "team_leader"
+                className={`w-20 h-20 rounded-2xl flex items-center justify-center font-extrabold text-3xl uppercase shadow-sm shrink-0 ${formData.role === "team_leader"
                     ? "bg-[#2A7146]/10 text-[#2A7146] border border-[#2A7146]/20"
                     : "bg-[#2A7146]/10 text-[#2A7146] border border-[#2A7146]/20"
-                }`}
+                  }`}
               >
                 {formData.name ? formData.name.charAt(0) : "U"}
               </div>
@@ -597,15 +596,14 @@ function getTodayISODate(): string {
                     {formData.name || "Unnamed Member"}
                   </h2>
                   <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
-                      formData.role === "team_leader"
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${formData.role === "team_leader"
                         ? "bg-slate-100 text-black border-slate-200"
                         : formData.role === "mis"
-                        ? "bg-sky-50 text-sky-700 border-sky-200"
-                        : formData.role === "marketing"
-                        ? "bg-violet-50 text-violet-700 border-violet-200"
-                        : "bg-[#2A7146]/10 text-[#2A7146] border-[#2A7146]/20"
-                    }`}
+                          ? "bg-sky-50 text-sky-700 border-sky-200"
+                          : formData.role === "marketing"
+                            ? "bg-violet-50 text-violet-700 border-violet-200"
+                            : "bg-[#2A7146]/10 text-[#2A7146] border-[#2A7146]/20"
+                      }`}
                   >
                     {formData.role === "team_leader" ? (
                       <Shield className="w-3.5 h-3.5" />
@@ -619,10 +617,10 @@ function getTodayISODate(): string {
                     {formData.role === "team_leader"
                       ? "Team Leader"
                       : formData.role === "mis"
-                      ? "MIS"
-                      : formData.role === "marketing"
-                      ? "Marketing"
-                      : "Agent"}
+                        ? "MIS"
+                        : formData.role === "marketing"
+                          ? "Marketing"
+                          : "Agent"}
                   </span>
                 </div>
 
@@ -665,11 +663,10 @@ function getTodayISODate(): string {
                 <button
                   type="button"
                   onClick={handleToggleStatus}
-                  className={`py-1.5 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer shadow-sm ${
-                    formData.status === "inactive"
+                  className={`py-1.5 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer shadow-sm ${formData.status === "inactive"
                       ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
                       : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                  }`}
+                    }`}
                 >
                   <Power className="w-3.5 h-3.5" />
                   <span>
@@ -743,18 +740,16 @@ function getTodayISODate(): string {
                 <span className="text-xs text-black font-medium">Portal Access</span>
                 <div className="mt-3 flex items-baseline justify-between">
                   <span
-                    className={`text-xl font-bold ${
-                      formData.status === "inactive" ? "text-rose-600" : "text-emerald-600"
-                    }`}
+                    className={`text-xl font-bold ${formData.status === "inactive" ? "text-rose-600" : "text-emerald-600"
+                      }`}
                   >
                     {formData.status === "inactive" ? "Blocked" : "Enabled"}
                   </span>
                   <div
-                    className={`p-2 rounded-xl border ${
-                      formData.status === "inactive"
+                    className={`p-2 rounded-xl border ${formData.status === "inactive"
                         ? "bg-rose-50 text-rose-600 border-rose-200"
                         : "bg-emerald-50 text-emerald-600 border-emerald-200"
-                    }`}
+                      }`}
                   >
                     <Power className="w-4 h-4" />
                   </div>
@@ -771,10 +766,10 @@ function getTodayISODate(): string {
                     {formData.role === "team_leader"
                       ? "Team Leader"
                       : formData.role === "mis"
-                      ? "MIS"
-                      : formData.role === "marketing"
-                      ? "Marketing"
-                      : "Agent"}
+                        ? "MIS"
+                        : formData.role === "marketing"
+                          ? "Marketing"
+                          : "Agent"}
                   </span>
                   <div className="p-2 rounded-xl bg-slate-100 text-black border border-slate-200">
                     {formData.role === "team_leader" ? (
@@ -792,10 +787,10 @@ function getTodayISODate(): string {
                   {formData.role === "team_leader"
                     ? "Supervises agents & leads distribution"
                     : formData.role === "mis"
-                    ? "Views all leads, exports reports, analyzes pipeline"
-                    : formData.role === "marketing"
-                    ? "Uploads leads, downloads data, and monitors campaign pipeline"
-                    : "Direct patient calling and follow-ups"}
+                      ? "Views all leads, exports reports, analyzes pipeline"
+                      : formData.role === "marketing"
+                        ? "Uploads leads, downloads data, and monitors campaign pipeline"
+                        : "Direct patient calling and follow-ups"}
                 </p>
               </div>
 
@@ -803,18 +798,16 @@ function getTodayISODate(): string {
                 <span className="text-xs text-black font-medium">Login Access</span>
                 <div className="mt-2 flex items-center justify-between">
                   <span
-                    className={`text-xl font-bold ${
-                      formData.status === "inactive" ? "text-rose-600" : "text-emerald-600"
-                    }`}
+                    className={`text-xl font-bold ${formData.status === "inactive" ? "text-rose-600" : "text-emerald-600"
+                      }`}
                   >
                     {formData.status === "inactive" ? "Blocked" : "Enabled"}
                   </span>
                   <div
-                    className={`p-2 rounded-xl border ${
-                      formData.status === "inactive"
+                    className={`p-2 rounded-xl border ${formData.status === "inactive"
                         ? "bg-rose-50 text-rose-600 border-rose-200"
                         : "bg-emerald-50 text-emerald-600 border-emerald-200"
-                    }`}
+                      }`}
                   >
                     <Power className="w-4 h-4" />
                   </div>
@@ -1188,15 +1181,14 @@ function getTodayISODate(): string {
                             </td>
                             <td className="py-2 px-3">
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                                  lead.dispositions === "Converted"
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${lead.dispositions === "Converted"
                                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                     : lead.dispositions === "Contacted"
-                                    ? "bg-sky-50 text-sky-700 border border-sky-200"
-                                    : lead.dispositions === "Closed"
-                                    ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                    : "bg-amber-50 text-amber-700 border border-amber-200"
-                                }`}
+                                      ? "bg-sky-50 text-sky-700 border border-sky-200"
+                                      : lead.dispositions === "Closed"
+                                        ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                        : "bg-amber-50 text-amber-700 border border-amber-200"
+                                  }`}
                               >
                                 {lead.dispositions || "-"}
                               </span>

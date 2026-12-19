@@ -136,10 +136,11 @@ const TABLE_COLUMNS: ColumnConfig[] = [
   { id: "callerName", label: "Caller Name" },
   { id: "leadSource", label: "Lead Source" },
   { id: "referredBy", label: "Referred By" },
-  { id: "lookingForTreatment", label: "Looking for Treatment" },
-  { id: "treatmentRequirements", label: "Treatment Requirements" },
-  { id: "preConditions", label: "Pre Conditions" },
-  { id: "surgeryDetails", label: "Surgery Details" },
+  { id: "profileTestName", label: "Profile Test Name" },
+  { id: "testName", label: "Test Name" },
+  { id: "testCount", label: "Test Count" },
+  { id: "testPrice", label: "Test Price" },
+  { id: "totalTestPrice", label: "Total Test Price" },
   { id: "followUpDate", label: "Follow Up Date" },
   { id: "subDispositions", label: "Sub Dispositions" },
   { id: "dispositions", label: "Dispositions" },
@@ -437,14 +438,11 @@ export default function MISLeadsPage() {
       if (visibleColumns.callerName) row["Caller Name"] = lead.callerName || "-";
       if (visibleColumns.leadSource) row["Lead Source"] = lead.leadSource || "-";
       if (visibleColumns.referredBy) row["Referred By"] = lead.referredBy || "-";
-      if (visibleColumns.lookingForTreatment) {
-        row["Looking for Treatment"] = lead.lookingForTreatment || lead.treatmentRequired || lead.treatment || "-";
-      }
-      if (visibleColumns.treatmentRequirements) {
-        row["Treatment Requirements"] = lead.treatmentRequirements || lead.treatmentRequired || "-";
-      }
-      if (visibleColumns.preConditions) row["Pre Conditions"] = lead.preConditions || lead.preCondition || "-";
-      if (visibleColumns.surgeryDetails) row["Surgery Details"] = lead.surgeryDetails || lead.surgicalData || "-";
+      if (visibleColumns.profileTestName) row["Profile Test Name"] = lead.profileTestName || "-";
+      if (visibleColumns.testName) row["Test Name"] = lead.testName || "-";
+      if (visibleColumns.testCount) row["Test Count"] = lead.testCount || "-";
+      if (visibleColumns.testPrice) row["Test Price"] = lead.testPrice || "-";
+      if (visibleColumns.totalTestPrice) row["Total Test Price"] = lead.totalTestPrice || "-";
       if (visibleColumns.followUpDate) row["Follow Up Date"] = lead.followUpDate || lead.followUpDates || "-";
       if (visibleColumns.subDispositions) row["Sub Dispositions"] = lead.subDispositions || lead.subDisposition || "-";
       if (visibleColumns.dispositions) row["Dispositions"] = lead.dispositions || lead.disposition || "-";

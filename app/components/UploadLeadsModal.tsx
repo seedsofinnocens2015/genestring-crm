@@ -298,7 +298,7 @@ export default function UploadLeadsModal({
         );
         const referred = getVal("Referred By", "referredBy", "Referral");
         const treat = getVal(
-          "Looking for Treatment",
+          "Looking for Test",
           "Treatment",
           "treatment",
           "lookingForTreatment"
@@ -441,7 +441,7 @@ export default function UploadLeadsModal({
         "Alternate #": "9123456789",
         "Caller Name": "Admin",
         "Lead Source": "Google Search Ads",
-        "Looking for Treatment": "IVF",
+        "Looking for Test": "IVF",
         "Treatment Requirements": "Initial Consultation",
         "Pre Conditions": "None",
         "Surgery Details": "N/A",
@@ -653,7 +653,7 @@ export default function UploadLeadsModal({
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Caller Name</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Lead Source</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Referred By</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Looking for Treatment</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Looking for Test</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Treatment Requirements</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Pre Conditions</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Surgery Details</th>

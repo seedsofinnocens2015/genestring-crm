@@ -91,7 +91,7 @@ export default function AdminLoginPage() {
           <ShieldCheck className="w-8 h-8" />
         </div>
         <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">
-          Surgical CRM
+          Genestring CRM
         </h2>
         <p className="mt-2 text-sm text-slate-600">
           Sign in to access your administrative dashboard

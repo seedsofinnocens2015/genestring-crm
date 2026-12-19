@@ -56,27 +56,27 @@ export default function TeamLeaderMemberDetailPage({
   const [error, setError] = useState("");
   const [toastMessage, setToastMessage] = useState("");
 
-// Categorize raw disposition into standard metric buckets
-function categorizeDisposition(
-  raw: string | undefined
-): "Closed" | "Contact Attempt" | "Contacted" | "Converted" | "Other" {
-  if (!raw) return "Other";
-  const str = raw.trim().toLowerCase();
-  if (str === "closed") return "Closed";
-  if (str === "contact attempt" || str.includes("attempt"))
-    return "Contact Attempt";
-  if (str === "contacted") return "Contacted";
-  if (str === "converted") return "Converted";
-  return "Other";
-}
+  // Categorize raw disposition into standard metric buckets
+  function categorizeDisposition(
+    raw: string | undefined
+  ): "Closed" | "Contact Attempt" | "Contacted" | "Converted" | "Other" {
+    if (!raw) return "Other";
+    const str = raw.trim().toLowerCase();
+    if (str === "closed") return "Closed";
+    if (str === "contact attempt" || str.includes("attempt"))
+      return "Contact Attempt";
+    if (str === "contacted") return "Contacted";
+    if (str === "converted") return "Converted";
+    return "Other";
+  }
 
-function getTodayISODate(): string {
-  const d = new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+  function getTodayISODate(): string {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
 
   const [formData, setFormData] = useState({
     name: "",
@@ -352,7 +352,7 @@ function getTodayISODate(): string {
         "Mobile Number": lead.mobileNumber || "-",
         "Caller Name": lead.callerName || "-",
         "Location": lead.location || lead.otherCity || "-",
-        "Looking For Treatment": lead.lookingForTreatment || "-",
+        "Looking for Test": lead.lookingForTreatment || "-",
         "Sub Dispositions": lead.subDispositions || "-",
         "Dispositions": lead.dispositions || "-",
         "Valid Status": lead.validStatus || "-",
@@ -619,11 +619,10 @@ function getTodayISODate(): string {
                 <button
                   type="button"
                   onClick={handleToggleStatus}
-                  className={`py-1.5 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer shadow-sm ${
-                    formData.status === "inactive"
+                  className={`py-1.5 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer shadow-sm ${formData.status === "inactive"
                       ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
                       : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                  }`}
+                    }`}
                 >
                   <Power className="w-3.5 h-3.5" />
                   <span>
@@ -696,18 +695,16 @@ function getTodayISODate(): string {
               <span className="text-xs text-black font-medium">Portal Access</span>
               <div className="mt-3 flex items-baseline justify-between">
                 <span
-                  className={`text-xl font-bold ${
-                    formData.status === "inactive" ? "text-rose-600" : "text-emerald-600"
-                  }`}
+                  className={`text-xl font-bold ${formData.status === "inactive" ? "text-rose-600" : "text-emerald-600"
+                    }`}
                 >
                   {formData.status === "inactive" ? "Blocked" : "Enabled"}
                 </span>
                 <div
-                  className={`p-2 rounded-xl border ${
-                    formData.status === "inactive"
+                  className={`p-2 rounded-xl border ${formData.status === "inactive"
                       ? "bg-rose-50 text-rose-600 border-rose-200"
                       : "bg-emerald-50 text-emerald-600 border-emerald-200"
-                  }`}
+                    }`}
                 >
                   <Power className="w-4 h-4" />
                 </div>
@@ -1054,15 +1051,14 @@ function getTodayISODate(): string {
                             </td>
                             <td className="py-2 px-3">
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                                  lead.dispositions === "Converted"
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${lead.dispositions === "Converted"
                                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                     : lead.dispositions === "Contacted"
-                                    ? "bg-sky-50 text-sky-700 border border-sky-200"
-                                    : lead.dispositions === "Closed"
-                                    ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                    : "bg-amber-50 text-amber-700 border border-amber-200"
-                                }`}
+                                      ? "bg-sky-50 text-sky-700 border border-sky-200"
+                                      : lead.dispositions === "Closed"
+                                        ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                        : "bg-amber-50 text-amber-700 border border-amber-200"
+                                  }`}
                               >
                                 {lead.dispositions || "-"}
                               </span>

@@ -44,6 +44,11 @@ export interface ILead extends Document {
   preConditions?: string;
   surgeryDetails?: string;
   treatmentRequirements?: string;
+  profileTestName?: string;
+  testName?: string;
+  testCount?: string;
+  testPrice?: string;
+  totalTestPrice?: string;
   referredBy?: string;
   leadSource?: string;
   followUpDate?: string;
@@ -192,6 +197,31 @@ const LeadSchema = new Schema<ILead>(
       trim: true,
     },
     treatmentRequirements: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    profileTestName: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    testName: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    testCount: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    testPrice: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    totalTestPrice: {
       type: String,
       default: "",
       trim: true,

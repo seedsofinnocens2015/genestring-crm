@@ -22,6 +22,13 @@ async function verifyAuth() {
   }
 }
 
+const DEFAULT_SECTIONS: { id: 1 | 2 | 3 | 4; title: string }[] = [
+  { id: 1, title: "1. Lead Date, Contact & Caller" },
+  { id: 2, title: "2. Patient & Family Profile" },
+  { id: 3, title: "3. Clinical & Test Information" },
+  { id: 4, title: "4. Disposition, Appointments & Follow-up" },
+];
+
 // GET /api/admin/form-config - Fetch dynamic form configuration
 export async function GET() {
   try {
@@ -38,19 +45,80 @@ export async function GET() {
       // Initialize with default configuration
       const created = await FormConfig.create({
         version: 1,
-        sections: [
-          { id: 1, title: "1. Lead Date, Contact & Caller" },
-          { id: 2, title: "2. Patient & Family Profile" },
-          { id: 3, title: "3. Clinical & Surgical Information" },
-          { id: 4, title: "4. Disposition, Appointments & Follow-up" },
-        ],
+        sections: DEFAULT_SECTIONS,
         fields: DEFAULT_FORM_FIELDS,
         subDispositionMappings: { ...SUB_DISPOSITIONS_MAP },
         updatedBy: "System Default",
       });
       config = created.toObject();
-    } else if (!config.subDispositionMappings || Object.keys(config.subDispositionMappings).length === 0) {
-      config.subDispositionMappings = { ...SUB_DISPOSITIONS_MAP };
+    } else {
+      if (!config.subDispositionMappings || Object.keys(config.subDispositionMappings).length === 0) {
+        config.subDispositionMappings = { ...SUB_DISPOSITIONS_MAP };
+      }
+      if (Array.isArray(config.sections)) {
+        const hasOldSec3 = config.sections.some(
+          (s: any) => s.id === 3 && /surgical|surgery/i.test(s.title || "")
+        );
+        if (hasOldSec3) {
+          config.sections = config.sections.map((s: any) =>
+            s.id === 3 ? { ...s, title: "3. Clinical & Test Information" } : s
+          );
+          await FormConfig.updateOne(
+            { _id: config._id, "sections.id": 3 },
+            { $set: { "sections.$.title": "3. Clinical & Test Information" } }
+          );
+        }
+      }
+
+      // Migrate legacy Section 3 fields to the new Clinical & Test Information fields
+      if (Array.isArray(config.fields)) {
+        const legacySec3Ids = new Set([
+          "lookingForTreatment",
+          "treatmentRequirements",
+          "preConditions",
+          "surgeryDetails",
+        ]);
+        const newSec3Defaults = DEFAULT_FORM_FIELDS.filter((f) => f.section === 3);
+        const existingIds = new Set(config.fields.map((f: any) => f.id));
+        const hasLegacy = config.fields.some((f: any) => legacySec3Ids.has(f.id));
+        const missingNew = newSec3Defaults.some((f) => !existingIds.has(f.id));
+        const profileDefault = newSec3Defaults.find((f) => f.id === "profileTestName");
+        const needsSec3TypeSync = config.fields.some(
+          (f: any) =>
+            (f.id === "profileTestName" &&
+              (f.type !== "select" || !Array.isArray(f.options) || f.options.length === 0)) ||
+            (f.id === "testName" && f.type !== "checkbox")
+        );
+
+        if (hasLegacy || missingNew || needsSec3TypeSync) {
+          const withoutLegacy = config.fields
+            .filter((f: any) => !legacySec3Ids.has(f.id))
+            .map((f: any) => {
+              if (
+                f.id === "profileTestName" &&
+                (f.type !== "select" || !Array.isArray(f.options) || f.options.length === 0)
+              ) {
+                return {
+                  ...f,
+                  type: "select",
+                  options: profileDefault?.options || [],
+                };
+              }
+              if (f.id === "testName" && f.type !== "checkbox") {
+                return { ...f, type: "checkbox" };
+              }
+              return f;
+            });
+          const remainingIds = new Set(withoutLegacy.map((f: any) => f.id));
+          const toInsert = newSec3Defaults.filter((f) => !remainingIds.has(f.id));
+          const migratedFields = [...withoutLegacy, ...toInsert];
+          config.fields = migratedFields;
+          await FormConfig.updateOne(
+            { _id: config._id },
+            { $set: { fields: migratedFields } }
+          );
+        }
+      }
     }
 
     return NextResponse.json({ config });
@@ -136,17 +204,13 @@ export async function POST(req: Request) {
     if (!config) {
       config = new FormConfig({
         version: 1,
-        sections: [
-          { id: 1, title: "1. Lead Date, Contact & Caller" },
-          { id: 2, title: "2. Patient & Family Profile" },
-          { id: 3, title: "3. Clinical & Surgical Information" },
-          { id: 4, title: "4. Disposition, Appointments & Follow-up" },
-        ],
+        sections: DEFAULT_SECTIONS,
         fields: DEFAULT_FORM_FIELDS,
         subDispositionMappings: { ...SUB_DISPOSITIONS_MAP },
         updatedBy: `Reset by ${session.name || "Admin"}`,
       });
     } else {
+      config.sections = DEFAULT_SECTIONS;
       config.fields = DEFAULT_FORM_FIELDS;
       config.subDispositionMappings = { ...SUB_DISPOSITIONS_MAP };
       config.version = (config.version || 1) + 1;

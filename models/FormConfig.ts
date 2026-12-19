@@ -90,7 +90,7 @@ const FormConfigSchema = new Schema<IFormConfig>(
       default: [
         { id: 1, title: "Lead Date, Contact & Caller" },
         { id: 2, title: "Patient & Family Profile" },
-        { id: 3, title: "Clinical & Surgical Information" },
+        { id: 3, title: "Clinical & Test Information" },
         { id: 4, title: "Disposition, Appointments & Follow-up" },
       ],
     },

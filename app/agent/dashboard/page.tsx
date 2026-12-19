@@ -422,7 +422,7 @@ export default function AgentDashboard() {
         "Mobile Number": lead.mobileNumber || "-",
         "Caller Name": lead.callerName || "-",
         "Location": lead.location || lead.otherCity || "-",
-        "Looking For Treatment": lead.lookingForTreatment || "-",
+        "Looking for Test": lead.lookingForTreatment || "-",
         "Sub Dispositions": lead.subDispositions || "-",
         "Dispositions": lead.dispositions || "-",
         "Valid Status": lead.validStatus || "-",
@@ -557,7 +557,7 @@ export default function AgentDashboard() {
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          
+
           {/* ========================================================================= */}
           {/* SECTION 1: LIFETIME OVERALL METRICS (All Assigned Leads Summary) */}
           {/* ========================================================================= */}
@@ -967,15 +967,14 @@ export default function AgentDashboard() {
                           </td>
                           <td className="py-2 px-3">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                                lead.dispositions === "Converted"
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${lead.dispositions === "Converted"
                                   ? "bg-[#2A7146]/10 text-[#2A7146] border border-[#2A7146]/20"
                                   : lead.dispositions === "Contacted"
-                                  ? "bg-sky-50 text-sky-700 border border-sky-200"
-                                  : lead.dispositions === "Closed"
-                                  ? "bg-rose-50 text-rose-700 border border-rose-200"
-                                  : "bg-amber-50 text-amber-700 border border-amber-200"
-                              }`}
+                                    ? "bg-sky-50 text-sky-700 border border-sky-200"
+                                    : lead.dispositions === "Closed"
+                                      ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                      : "bg-amber-50 text-amber-700 border border-amber-200"
+                                }`}
                             >
                               {lead.dispositions || "-"}
                             </span>

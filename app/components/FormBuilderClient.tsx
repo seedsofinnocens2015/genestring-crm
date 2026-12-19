@@ -40,7 +40,7 @@ interface FormBuilderClientProps {
 const SECTION_META = [
   { id: 1, title: "1. Lead Date, Contact & Caller", color: "border-blue-500 text-blue-600 bg-blue-50" },
   { id: 2, title: "2. Patient & Family Profile", color: "border-emerald-500 text-emerald-600 bg-emerald-50" },
-  { id: 3, title: "3. Clinical & Surgical Information", color: "border-purple-500 text-purple-600 bg-purple-50" },
+  { id: 3, title: "3. Clinical & Test Information", color: "border-purple-500 text-purple-600 bg-purple-50" },
   { id: 4, title: "4. Disposition, Appointments & Follow-up", color: "border-[#2A7146] text-[#2A7146] bg-red-50" },
 ];
 
@@ -567,9 +567,9 @@ export default function FormBuilderClient({ role }: FormBuilderClientProps) {
               <div className="space-y-0.5">
                 <h3 className="text-sm font-bold text-black">Form Customizer Instructions</h3>
                 <p className="text-xs text-gray-600 leading-relaxed">
-                  • <strong>Drag & Drop:</strong> Grab the handle icon <GripVertical className="w-3 h-3 inline text-gray-400" /> to move fields within or across sections 1, 2, 3, or 4.<br/>
-                  • <strong>Edit Dropdown Options:</strong> Click Edit <Edit2 className="w-3 h-3 inline text-blue-600" /> to add, remove, or modify options for any select field.<br/>
-                  • <strong>Add Fields:</strong> Click "+ Add Field" in any section to create new custom inputs.<br/>
+                  • <strong>Drag & Drop:</strong> Grab the handle icon <GripVertical className="w-3 h-3 inline text-gray-400" /> to move fields within or across sections 1, 2, 3, or 4.<br />
+                  • <strong>Edit Dropdown Options:</strong> Click Edit <Edit2 className="w-3 h-3 inline text-blue-600" /> to add, remove, or modify options for any select field.<br />
+                  • <strong>Add Fields:</strong> Click "+ Add Field" in any section to create new custom inputs.<br />
                   • Once finished, click <strong>"Save Form Layout"</strong> above to apply to Add Lead and Edit Lead across Admin, Team Leader, and Agent panels.
                 </p>
               </div>
@@ -628,13 +628,12 @@ export default function FormBuilderClient({ role }: FormBuilderClientProps) {
                           onDragStart={(e) => handleDragStart(e, field.id)}
                           onDragOver={handleDragOver}
                           onDrop={(e) => handleDropOnField(e, field.id, sec.id as 1 | 2 | 3 | 4)}
-                          className={`p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${
-                            draggedFieldId === field.id
+                          className={`p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${draggedFieldId === field.id
                               ? "opacity-40 border-[#2A7146] bg-[#2A7146]/5"
                               : field.enabled
-                              ? "bg-white border-slate-200 shadow-xs hover:border-slate-300"
-                              : "bg-slate-100 border-slate-200 opacity-60"
-                          }`}
+                                ? "bg-white border-slate-200 shadow-xs hover:border-slate-300"
+                                : "bg-slate-100 border-slate-200 opacity-60"
+                            }`}
                         >
                           {/* Drag Handle + Field Info */}
                           <div className="flex items-center gap-3 min-w-0">
@@ -725,11 +724,10 @@ export default function FormBuilderClient({ role }: FormBuilderClientProps) {
                             <button
                               type="button"
                               onClick={() => handleToggleEnable(field.id)}
-                              className={`p-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
-                                field.enabled
+                              className={`p-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${field.enabled
                                   ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
                                   : "bg-slate-100 text-gray-500 border-slate-200 hover:bg-slate-200"
-                              }`}
+                                }`}
                               title={field.enabled ? "Enabled (click to hide)" : "Disabled (click to show)"}
                             >
                               {field.enabled ? (
@@ -855,7 +853,7 @@ export default function FormBuilderClient({ role }: FormBuilderClientProps) {
                   >
                     <option value="1">1. Lead Date & Caller</option>
                     <option value="2">2. Patient & Family</option>
-                    <option value="3">3. Clinical & Surgery</option>
+                    <option value="3">3. Clinical & Test Information</option>
                     <option value="4">4. Dispositions & Appointments</option>
                   </select>
                 </div>
@@ -1088,13 +1086,12 @@ export default function FormBuilderClient({ role }: FormBuilderClientProps) {
                                     Disp: {mapping.disposition}
                                   </span>
                                   <span
-                                    className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
-                                      mapping.validStatus === "Valid"
+                                    className={`text-[10px] font-mono px-2 py-0.5 rounded border ${mapping.validStatus === "Valid"
                                         ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                         : mapping.validStatus === "Invalid"
-                                        ? "bg-rose-50 text-rose-700 border-rose-200"
-                                        : "bg-slate-100 text-slate-700 border-slate-200"
-                                    }`}
+                                          ? "bg-rose-50 text-rose-700 border-rose-200"
+                                          : "bg-slate-100 text-slate-700 border-slate-200"
+                                      }`}
                                   >
                                     Status: {mapping.validStatus}
                                   </span>

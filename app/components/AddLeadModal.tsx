@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import {
   LOCATIONS,
-  TREATMENTS,
   LEAD_SOURCES,
   SUB_DISPOSITIONS_MAP,
   TELECONSULTATION_SLOTS,
@@ -29,6 +28,7 @@ import {
 } from "@/lib/leadOptions";
 import { IFormField } from "@/models/FormConfig";
 import { DEFAULT_FORM_FIELDS } from "@/lib/defaultFormFields";
+import ClinicalTestSection from "@/app/components/ClinicalTestSection";
 
 interface AddLeadModalProps {
   isOpen: boolean;
@@ -57,11 +57,9 @@ export default function AddLeadModal({
     Record<string, { disposition: string; validStatus: string }>
   >({ ...SUB_DISPOSITIONS_MAP });
 
-  // States for Location 'Other' and Treatment 'Other'
+  // States for Location 'Other'
   const [selectedLocationOption, setSelectedLocationOption] = useState("");
   const [otherLocationText, setOtherLocationText] = useState("");
-  const [selectedTreatmentOption, setSelectedTreatmentOption] = useState("");
-  const [otherTreatmentText, setOtherTreatmentText] = useState("");
 
   const [leadTimestamp, setLeadTimestamp] = useState<string>(getFormattedTimestamp());
 
@@ -78,10 +76,11 @@ export default function AddLeadModal({
     spouseAge: "",
     location: "",
     otherCity: "",
-    lookingForTreatment: "",
-    preConditions: "",
-    surgeryDetails: "",
-    treatmentRequirements: "",
+    profileTestName: "",
+    testName: "",
+    testCount: "",
+    testPrice: "",
+    totalTestPrice: "",
     referredBy: "",
     leadSource: "",
     followUpDate: "",
@@ -118,8 +117,6 @@ export default function AddLeadModal({
 
       setSelectedLocationOption("");
       setOtherLocationText("");
-      setSelectedTreatmentOption("");
-      setOtherTreatmentText("");
 
       // Fresh clean reset of all fields without stale inputs
       setFormData(getInitialFormData(suggestedUniqueId || "SC-1", defaultCallerName || ""));
@@ -463,37 +460,6 @@ export default function AddLeadModal({
     }));
   };
 
-  // Treatment dropdown change handler
-  const handleTreatmentOptionChange = (
-    e: React.ChangeEvent<HTMLSelectElement>
-  ) => {
-    const val = e.target.value;
-    setSelectedTreatmentOption(val);
-    if (val === "Other") {
-      setFormData((prev) => ({
-        ...prev,
-        lookingForTreatment: otherTreatmentText,
-      }));
-    } else {
-      setOtherTreatmentText("");
-      setFormData((prev) => ({
-        ...prev,
-        lookingForTreatment: val,
-      }));
-    }
-  };
-
-  const handleOtherTreatmentTextChange = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const text = e.target.value;
-    setOtherTreatmentText(text);
-    setFormData((prev) => ({
-      ...prev,
-      lookingForTreatment: text,
-    }));
-  };
-
   // Sub Disposition change -> Auto-select Disposition & Valid Status
   const handleSubDispositionChange = (
     e: React.ChangeEvent<HTMLSelectElement>
@@ -525,18 +491,12 @@ export default function AddLeadModal({
           ? otherLocationText.trim() || "Other"
           : selectedLocationOption;
 
-      const finalTreatment =
-        selectedTreatmentOption === "Other"
-          ? otherTreatmentText.trim() || "Other"
-          : selectedTreatmentOption;
-
       const payload = {
         ...formData,
         patientName: formData.patientName?.trim() || "NA",
         leadTimestamp,
         location: finalLocation,
         otherCity: selectedLocationOption === "Other" ? finalLocation : "",
-        lookingForTreatment: finalTreatment,
         customFields: customFieldValues,
       };
 
@@ -558,8 +518,6 @@ export default function AddLeadModal({
       setFormData(getInitialFormData());
       setSelectedLocationOption("");
       setOtherLocationText("");
-      setSelectedTreatmentOption("");
-      setOtherTreatmentText("");
       onClose();
     } catch (err: any) {
       setError(err.message || "Failed to add lead");
@@ -573,8 +531,6 @@ export default function AddLeadModal({
     setFormData(getInitialFormData());
     setSelectedLocationOption("");
     setOtherLocationText("");
-    setSelectedTreatmentOption("");
-    setOtherTreatmentText("");
     setError("");
     onClose();
   };
@@ -692,11 +648,10 @@ export default function AddLeadModal({
                   placeholder="e.g. 9876543210"
                   value={formData.mobileNumber}
                   onChange={(e) => handlePhoneChange(e, "mobileNumber")}
-                  className={`w-full px-3.5 py-2.5 bg-white border ${
-                    mobileDuplicates.length > 0
+                  className={`w-full px-3.5 py-2.5 bg-white border ${mobileDuplicates.length > 0
                       ? "border-amber-400 focus:ring-amber-500/50"
                       : "border-slate-300 focus:ring-[#2A7146] focus:border-[#2A7146]"
-                  } rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 font-mono font-medium`}
+                    } rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 font-mono font-medium`}
                 />
 
                 {/* Live Duplicate Preview dropdown */}
@@ -767,11 +722,10 @@ export default function AddLeadModal({
                   placeholder="e.g. 9876543211"
                   value={formData.alternateNumber}
                   onChange={(e) => handlePhoneChange(e, "alternateNumber")}
-                  className={`w-full px-3.5 py-2.5 bg-white border ${
-                    alternateDuplicates.length > 0
+                  className={`w-full px-3.5 py-2.5 bg-white border ${alternateDuplicates.length > 0
                       ? "border-amber-400 focus:ring-amber-500/50"
                       : "border-slate-300 focus:ring-[#2A7146] focus:border-[#2A7146]"
-                  } rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 font-mono font-medium`}
+                    } rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 font-mono font-medium`}
                 />
 
                 {/* Live Duplicate Preview dropdown */}
@@ -854,7 +808,7 @@ export default function AddLeadModal({
               {/* Lead Source (Drop Down) */}
               <div>
                 <label className="block text-xs font-bold text-black mb-1.5">
-                  Lead Source 
+                  Lead Source
                 </label>
                 <select
                   name="leadSource"
@@ -988,86 +942,26 @@ export default function AddLeadModal({
             {renderDynamicSectionFields(2)}
           </div>
 
-          {/* Section 3: Clinical & Surgical Details */}
+          {/* Section 3: Clinical & Test Information */}
           <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
             <h3 className="text-xs font-bold text-[#2A7146] uppercase tracking-wider">
-              3. Clinical & Surgical Information
+              3. Clinical & Test Information
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Looking for Treatment (Drop Down with inline Other text field) */}
-              <div>
-                <label className="block text-xs font-bold text-black mb-1.5">
-                  Looking for Treatment
-                </label>
-                <select
-                  value={selectedTreatmentOption}
-                  onChange={handleTreatmentOptionChange}
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"
-                >
-                  <option value="">Select Treatment</option>
-                  {(formFields.find((f) => f.id === "lookingForTreatment")?.options || TREATMENTS).map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-                {selectedTreatmentOption === "Other" && (
-                  <input
-                    type="text"
-                    value={otherTreatmentText}
-                    onChange={handleOtherTreatmentTextChange}
-                    placeholder="Enter other treatment..."
-                    className="w-full mt-2 px-3.5 py-2.5 bg-white border border-[#2A7146]/50 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] animate-fadeIn font-medium"
-                    autoFocus
-                  />
-                )}
-              </div>
-
-              {/* Treatment Requirements (Free text) */}
-              <div>
-                <label className="block text-xs font-bold text-black mb-1.5">
-                  Treatment Requirements (Free text)
-                </label>
-                <input
-                  type="text"
-                  name="treatmentRequirements"
-                  value={formData.treatmentRequirements}
-                  onChange={handleChange}
-                  placeholder="Specific requirements or doctor specialization"
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"
-                />
-              </div>
-
-              {/* Pre Conditions (Free text) */}
-              <div>
-                <label className="block text-xs font-bold text-black mb-1.5">
-                  Pre Conditions (Free text)
-                </label>
-                <input
-                  type="text"
-                  name="preConditions"
-                  value={formData.preConditions}
-                  onChange={handleChange}
-                  placeholder="Symptoms, duration, medical reports"
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"
-                />
-              </div>
-
-              {/* Surgery Details (Free text) */}
-              <div>
-                <label className="block text-xs font-bold text-black mb-1.5">
-                  Surgery Details (Free text)
-                </label>
-                <input
-                  type="text"
-                  name="surgeryDetails"
-                  value={formData.surgeryDetails}
-                  onChange={handleChange}
-                  placeholder="Past surgeries, allergies, clinical notes"
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"
-                />
-              </div>
-            </div>
+            <ClinicalTestSection
+              profileTestName={formData.profileTestName}
+              testName={formData.testName}
+              testCount={formData.testCount}
+              testPrice={formData.testPrice}
+              totalTestPrice={formData.totalTestPrice}
+              profileOptions={formFields.find((f) => f.id === "profileTestName")?.options}
+              labelWeight="bold"
+              onUpdate={(updates) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  ...updates,
+                }))
+              }
+            />
             {renderDynamicSectionFields(3)}
           </div>
 
@@ -1141,13 +1035,12 @@ export default function AddLeadModal({
                   name="validStatus"
                   value={formData.validStatus}
                   placeholder="Auto populated"
-                  className={`w-full px-3.5 py-2.5 bg-slate-100 border border-slate-300 rounded-xl text-xs font-bold cursor-not-allowed ${
-                    formData.validStatus === "Valid"
+                  className={`w-full px-3.5 py-2.5 bg-slate-100 border border-slate-300 rounded-xl text-xs font-bold cursor-not-allowed ${formData.validStatus === "Valid"
                       ? "text-emerald-700"
                       : formData.validStatus === "Invalid"
-                      ? "text-rose-700"
-                      : "text-black"
-                  }`}
+                        ? "text-rose-700"
+                        : "text-black"
+                    }`}
                 />
               </div>
 

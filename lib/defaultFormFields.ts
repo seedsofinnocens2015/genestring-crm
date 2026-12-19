@@ -1,11 +1,11 @@
 import { IFormField } from "@/models/FormConfig";
 import {
   LOCATIONS,
-  TREATMENTS,
   LEAD_SOURCES,
   SUB_DISPOSITIONS,
   TELECONSULTATION_SLOTS,
 } from "./leadOptions";
+import { PROFILE_TEST_NAMES } from "./testCatalog";
 
 export const DEFAULT_FORM_FIELDS: IFormField[] = [
   // ── Section 1: Lead Date, Contact & Caller ─────────────────────────────
@@ -153,46 +153,60 @@ export const DEFAULT_FORM_FIELDS: IFormField[] = [
     enabled: true,
   },
 
-  // ── Section 3: Clinical & Surgical Details ────────────────────────────
+  // ── Section 3: Clinical & Test Information ────────────────────────────
   {
-    id: "lookingForTreatment",
-    label: "Looking for Treatment",
+    id: "profileTestName",
+    label: "Profile Test Name",
     type: "select",
     section: 3,
     order: 1,
     required: false,
     isSystem: true,
-    options: [...TREATMENTS],
+    options: [...PROFILE_TEST_NAMES],
     enabled: true,
   },
   {
-    id: "treatmentRequirements",
-    label: "Treatment Requirements (Free text)",
-    type: "text",
+    id: "testName",
+    label: "Test Name",
+    type: "checkbox",
     section: 3,
     order: 2,
     required: false,
     isSystem: true,
+    placeholder: "Select tests",
     enabled: true,
   },
   {
-    id: "preConditions",
-    label: "Pre Conditions (Free text)",
-    type: "text",
+    id: "testCount",
+    label: "Test Count",
+    type: "number",
     section: 3,
     order: 3,
     required: false,
     isSystem: true,
+    placeholder: "e.g. 1",
     enabled: true,
   },
   {
-    id: "surgeryDetails",
-    label: "Surgery Details (Free text)",
-    type: "text",
+    id: "testPrice",
+    label: "Test Price",
+    type: "number",
     section: 3,
     order: 4,
     required: false,
     isSystem: true,
+    placeholder: "Enter test price",
+    enabled: true,
+  },
+  {
+    id: "totalTestPrice",
+    label: "Total Test Price",
+    type: "number",
+    section: 3,
+    order: 5,
+    required: false,
+    isSystem: true,
+    placeholder: "Enter total test price",
     enabled: true,
   },
 

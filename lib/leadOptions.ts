@@ -120,7 +120,7 @@ export const SUB_DISPOSITIONS_MAP: Record<
     disposition: "Closed",
     validStatus: "Invalid",
   },
-  "Not Looking for Treatment": {
+  "Not Looking for Test": {
     disposition: "Closed",
     validStatus: "Invalid",
   },

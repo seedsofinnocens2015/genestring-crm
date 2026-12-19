@@ -25,7 +25,6 @@ import LeadAuditHistory, { AuditLog } from "@/app/components/LeadAuditHistory";
 import NotesHistory, { NoteHistoryItem } from "@/app/components/NotesHistory";
 import {
   LOCATIONS,
-  TREATMENTS,
   LEAD_SOURCES,
   SUB_DISPOSITIONS_MAP,
   TELECONSULTATION_SLOTS,
@@ -37,6 +36,7 @@ import {
 import { IFormField } from "@/models/FormConfig";
 import { DEFAULT_FORM_FIELDS } from "@/lib/defaultFormFields";
 import { getCachedLeadDetail, updateCachedLead } from "@/lib/leadsCache";
+import ClinicalTestSection from "@/app/components/ClinicalTestSection";
 
 export default function TeamLeaderLeadDetailPage({
   params,
@@ -78,10 +78,11 @@ export default function TeamLeaderLeadDetailPage({
     spouseAge: "",
     location: "",
     otherCity: "",
-    lookingForTreatment: "",
-    preConditions: "",
-    surgeryDetails: "",
-    treatmentRequirements: "",
+    profileTestName: "",
+    testName: "",
+    testCount: "",
+    testPrice: "",
+    totalTestPrice: "",
     referredBy: "",
     leadSource: "",
     followUpDate: "",
@@ -98,11 +99,9 @@ export default function TeamLeaderLeadDetailPage({
     surgeryDate: "",
   });
 
-  // State for inline Other Location & Treatment
+  // State for inline Other Location
   const [selectedLocationOption, setSelectedLocationOption] = useState<string>("");
   const [otherLocationText, setOtherLocationText] = useState<string>("");
-  const [selectedTreatmentOption, setSelectedTreatmentOption] = useState<string>("");
-  const [otherTreatmentText, setOtherTreatmentText] = useState<string>("");
 
   // Instant preview from client-side memory cache (0ms loading time)
   useEffect(() => {
@@ -127,18 +126,6 @@ export default function TeamLeaderLeadDetailPage({
       setOtherLocationText("");
     }
 
-    const treatVal = l.lookingForTreatment || l.treatment || "";
-    if (treatVal && !TREATMENTS.includes(treatVal as any)) {
-      setSelectedTreatmentOption("Other");
-      setOtherTreatmentText(treatVal);
-    } else if (treatVal === "Other") {
-      setSelectedTreatmentOption("Other");
-      setOtherTreatmentText("");
-    } else {
-      setSelectedTreatmentOption(treatVal);
-      setOtherTreatmentText("");
-    }
-
     setFormData({
       uniqueId: l.uniqueId || "",
       date: l.date || l.dateOfLead || "",
@@ -147,13 +134,13 @@ export default function TeamLeaderLeadDetailPage({
         l.leadTimestamp ||
         (l.createdAt
           ? new Date(l.createdAt).toLocaleString("en-IN", {
-              day: "2-digit",
-              month: "short",
-              year: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: true,
-            })
+            day: "2-digit",
+            month: "short",
+            year: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+          })
           : ""),
       createdAt: l.createdAt || "",
       mobileNumber: l.mobileNumber || l.phoneNumber || "",
@@ -165,11 +152,11 @@ export default function TeamLeaderLeadDetailPage({
       spouseAge: l.spouseAge || "",
       location: locVal,
       otherCity: otherLocVal,
-      lookingForTreatment: treatVal,
-      preConditions: l.preConditions || l.preCondition || "",
-      surgeryDetails: l.surgeryDetails || l.surgicalData || "",
-      treatmentRequirements:
-        l.treatmentRequirements || l.treatmentRequired || "",
+      profileTestName: l.profileTestName || "",
+      testName: l.testName || "",
+      testCount: l.testCount || "",
+      testPrice: l.testPrice || "",
+      totalTestPrice: l.totalTestPrice || "",
       referredBy: l.referredBy || "",
       leadSource: l.leadSource || "",
       followUpDate: l.followUpDate || l.followUpDates || "",
@@ -352,37 +339,6 @@ export default function TeamLeaderLeadDetailPage({
     }));
   };
 
-  // Treatment dropdown change handler
-  const handleTreatmentOptionChange = (
-    e: React.ChangeEvent<HTMLSelectElement>
-  ) => {
-    const val = e.target.value;
-    setSelectedTreatmentOption(val);
-    if (val === "Other") {
-      setFormData((prev: any) => ({
-        ...prev,
-        lookingForTreatment: otherTreatmentText,
-      }));
-    } else {
-      setOtherTreatmentText("");
-      setFormData((prev: any) => ({
-        ...prev,
-        lookingForTreatment: val,
-      }));
-    }
-  };
-
-  const handleOtherTreatmentTextChange = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const text = e.target.value;
-    setOtherTreatmentText(text);
-    setFormData((prev: any) => ({
-      ...prev,
-      lookingForTreatment: text,
-    }));
-  };
-
   const handleCustomFieldChange = (fieldId: string, value: any) => {
     setCustomFieldValues((prev) => ({
       ...prev,
@@ -497,10 +453,6 @@ export default function TeamLeaderLeadDetailPage({
       selectedLocationOption === "Other"
         ? otherLocationText
         : selectedLocationOption;
-    const finalTreatment =
-      selectedTreatmentOption === "Other"
-        ? otherTreatmentText
-        : selectedTreatmentOption;
 
     try {
       const res = await fetch(`/api/admin/leads/${leadId}`, {
@@ -510,8 +462,6 @@ export default function TeamLeaderLeadDetailPage({
           ...formData,
           location: finalLocation,
           otherCity: selectedLocationOption === "Other" ? otherLocationText : "",
-          lookingForTreatment: finalTreatment,
-          treatment: finalTreatment, // keep legacy field in sync
           phoneNumber: formData.mobileNumber, // keep legacy field in sync
           dateOfLead: formData.date,
           customFields: customFieldValues,
@@ -658,11 +608,10 @@ export default function TeamLeaderLeadDetailPage({
                   </span>
                   {formData.validStatus && (
                     <span
-                      className={`text-xs px-2.5 py-0.5 rounded-full border font-semibold ${
-                        formData.validStatus === "Valid"
+                      className={`text-xs px-2.5 py-0.5 rounded-full border font-semibold ${formData.validStatus === "Valid"
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200/20"
                           : "bg-rose-500/10 text-rose-300 border-rose-500/20"
-                      }`}
+                        }`}
                     >
                       {formData.validStatus}
                     </span>
@@ -700,611 +649,552 @@ export default function TeamLeaderLeadDetailPage({
             {/* Left Column: Patient Edit Form */}
             <div className="xl:col-span-8">
               <form onSubmit={handleSave} className="space-y-6">
-            {/* Section 1: Lead Date, Contact & Caller */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-              <div className="border-b border-slate-200 pb-3 flex items-center gap-2">
-                <Hash className="w-4 h-4 text-[#2A7146]" />
-                <h3 className="text-sm font-bold text-black uppercase tracking-wider">
-                  1. Lead Date, Contact & Caller
-                </h3>
-              </div>
+                {/* Section 1: Lead Date, Contact & Caller */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+                  <div className="border-b border-slate-200 pb-3 flex items-center gap-2">
+                    <Hash className="w-4 h-4 text-[#2A7146]" />
+                    <h3 className="text-sm font-bold text-black uppercase tracking-wider">
+                      1. Lead Date, Contact & Caller
+                    </h3>
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {/* Unique ID */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Unique ID
-                  </label>
-                  <input
-                    type="text"
-                    name="uniqueId"
-                    value={formData.uniqueId}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {/* Unique ID */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Unique ID
+                      </label>
+                      <input
+                        type="text"
+                        name="uniqueId"
+                        value={formData.uniqueId}
+                        onChange={handleChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono font-bold focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+
+                    {/* Date Field (DD-MMM-YY) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5 flex items-center justify-between">
+                        <span>Date (DD-MMM-YY)</span>
+                        {formData.date && (
+                          <span className="text-[11px] font-mono text-[#2A7146]">
+                            {formData.date}
+                          </span>
+                        )}
+                      </label>
+                      <input
+                        type="date"
+                        value={parseDDMMMYYToISO(formData.date)}
+                        onChange={(e) => handleDateChange(e, "date", "month")}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] [color-scheme:light]"
+                      />
+                    </div>
+
+                    {/* Time Stamp (Real-Time when added) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-[#2A7146]" />
+                        <span>Time Stamp (Lead Added)</span>
+                      </label>
+                      <div className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-[#2A7146] text-xs font-mono font-medium flex items-center justify-between">
+                        <span>{formData.leadTimestamp || "Not recorded"}</span>
+                        {formData.leadTimestamp && (
+                          <span className="flex h-2 w-2 relative">
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-[#2A7146]"></span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Mobile Number (10 digits) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Mobile Number (10 digits)
+                      </label>
+                      <input
+                        type="tel"
+                        maxLength={10}
+                        name="mobileNumber"
+                        value={formData.mobileNumber}
+                        onChange={(e) => handlePhoneChange(e, "mobileNumber")}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+
+                    {/* Alternate # (10 digits) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Alternate # (10 digits)
+                      </label>
+                      <input
+                        type="tel"
+                        maxLength={10}
+                        name="alternateNumber"
+                        value={formData.alternateNumber}
+                        onChange={(e) => handlePhoneChange(e, "alternateNumber")}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+
+                    {/* Caller Name (Drop Down) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Caller Name (Drop Down)
+                      </label>
+                      <select
+                        name="callerName"
+                        value={formData.callerName}
+                        onChange={handleChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      >
+                        <option value="">Select Caller Name</option>
+                        {callerOptions.map((name) => (
+                          <option key={name} value={name}>
+                            {name}
+                          </option>
+                        ))}
+                        {(formFields.find((f) => f.id === "callerName")?.options || ["Self / Direct Call", "Front Desk"])
+                          .filter((opt) => !callerOptions.includes(opt))
+                          .map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+
+                    {/* Lead Source (Drop Down) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Lead Source (Drop Down)
+                      </label>
+                      <select
+                        name="leadSource"
+                        value={formData.leadSource}
+                        onChange={handleChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      >
+                        <option value="">Select Lead Source</option>
+                        {(formFields.find((f) => f.id === "leadSource")?.options || LEAD_SOURCES).map((source) => (
+                          <option key={source} value={source}>
+                            {source}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Referred By (Free text) */}
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Referred By (Free text)
+                      </label>
+                      <input
+                        type="text"
+                        name="referredBy"
+                        value={formData.referredBy}
+                        onChange={handleChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+                  </div>
+                  {renderDynamicSectionFields(1)}
                 </div>
 
-                {/* Date Field (DD-MMM-YY) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5 flex items-center justify-between">
-                    <span>Date (DD-MMM-YY)</span>
-                    {formData.date && (
-                      <span className="text-[11px] font-mono text-[#2A7146]">
-                        {formData.date}
-                      </span>
-                    )}
-                  </label>
-                  <input
-                    type="date"
-                    value={parseDDMMMYYToISO(formData.date)}
-                    onChange={(e) => handleDateChange(e, "date", "month")}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] [color-scheme:light]"
-                  />
+                {/* Section 2: Patient & Family Profile */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+                  <div className="border-b border-slate-200 pb-3 flex items-center gap-2">
+                    <User className="w-4 h-4 text-[#2A7146]" />
+                    <h3 className="text-sm font-bold text-black uppercase tracking-wider">
+                      2. Patient & Family Profile
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {/* Patient Name (Free text) */}
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Patient Name (Free text)
+                      </label>
+                      <input
+                        type="text"
+                        name="patientName"
+                        value={formData.patientName}
+                        onChange={handleChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+
+                    {/* Patient Age (Number Field with 2 Digits) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Patient Age (2 Digits)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={2}
+                        name="patientAge"
+                        value={formData.patientAge}
+                        onChange={(e) => handleAgeChange(e, "patientAge")}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+
+                    {/* Location (Drop Down with inline Other text field) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Location
+                      </label>
+                      <select
+                        value={selectedLocationOption}
+                        onChange={handleLocationOptionChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      >
+                        <option value="">Select Location</option>
+                        {(formFields.find((f) => f.id === "location")?.options || LOCATIONS).map((loc) => (
+                          <option key={loc} value={loc}>
+                            {loc}
+                          </option>
+                        ))}
+                      </select>
+                      {selectedLocationOption === "Other" && (
+                        <input
+                          type="text"
+                          value={otherLocationText}
+                          onChange={handleOtherLocationTextChange}
+                          placeholder="Enter other city / location..."
+                          className="w-full mt-2 px-3.5 py-2.5 bg-white border border-indigo-500/50 rounded-xl text-black text-xs placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#2A7146] animate-fadeIn"
+                          autoFocus
+                        />
+                      )}
+                    </div>
+
+                    {/* Spouse Name (Free text) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Spouse Name (Free text)
+                      </label>
+                      <input
+                        type="text"
+                        name="spouseName"
+                        value={formData.spouseName}
+                        onChange={handleChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+
+                    {/* Spouse Age (Number Field with 2 Digits) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Spouse Age (2 Digits)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={2}
+                        name="spouseAge"
+                        value={formData.spouseAge}
+                        onChange={(e) => handleAgeChange(e, "spouseAge")}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+                  </div>
+                  {renderDynamicSectionFields(2)}
                 </div>
 
-                {/* Time Stamp (Real-Time when added) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-[#2A7146]" />
-                    <span>Time Stamp (Lead Added)</span>
-                  </label>
-                  <div className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-[#2A7146] text-xs font-mono font-medium flex items-center justify-between">
-                    <span>{formData.leadTimestamp || "Not recorded"}</span>
-                    {formData.leadTimestamp && (
-                      <span className="flex h-2 w-2 relative">
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-[#2A7146]"></span>
-                      </span>
-                    )}
+                {/* Section 3: Clinical & Test Information */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+                  <div className="border-b border-slate-200 pb-3 flex items-center gap-2">
+                    <HeartPulse className="w-4 h-4 text-[#2A7146]" />
+                    <h3 className="text-sm font-bold text-black uppercase tracking-wider">
+                      3. Clinical & Test Information
+                    </h3>
+                  </div>
+
+                  <ClinicalTestSection
+                    profileTestName={formData.profileTestName}
+                    testName={formData.testName}
+                    testCount={formData.testCount}
+                    testPrice={formData.testPrice}
+                    totalTestPrice={formData.totalTestPrice}
+                    profileOptions={formFields.find((f) => f.id === "profileTestName")?.options}
+                    onUpdate={(updates) =>
+                      setFormData((prev: any) => ({
+                        ...prev,
+                        ...updates,
+                      }))
+                    }
+                  />
+                  {renderDynamicSectionFields(3)}
+                </div>
+
+                {/* Section 4: Follow Up, Disposition & Appointments */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+                  <div className="border-b border-slate-200 pb-3 flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-[#2A7146]" />
+                    <h3 className="text-sm font-bold text-black uppercase tracking-wider">
+                      4. Disposition, Appointments & Follow-up
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {/* Follow Up Date (Date Field DD-MMM-YY) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5 flex items-center justify-between">
+                        <span>Follow Up Date (DD-MMM-YY)</span>
+                        {formData.followUpDate && (
+                          <span className="text-[11px] font-mono text-[#2A7146]">
+                            {formData.followUpDate}
+                          </span>
+                        )}
+                      </label>
+                      <input
+                        type="date"
+                        value={parseDDMMMYYToISO(formData.followUpDate)}
+                        onChange={(e) => handleDateChange(e, "followUpDate")}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] [color-scheme:light]"
+                      />
+                    </div>
+
+                    {/* Sub Dispositions (Drop Down) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Sub Dispositions (Drop Down)
+                      </label>
+                      <select
+                        name="subDispositions"
+                        value={formData.subDispositions}
+                        onChange={handleSubDispositionChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      >
+                        <option value="">Select Sub Disposition</option>
+                        {(formFields.find((f) => f.id === "subDispositions")?.options || Object.keys(SUB_DISPOSITIONS_MAP)).map((sub) => (
+                          <option key={sub} value={sub}>
+                            {sub}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Dispositions (Auto Selection) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Dispositions (Auto Selection)
+                      </label>
+                      <input
+                        type="text"
+                        readOnly
+                        name="dispositions"
+                        value={formData.dispositions}
+                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[#2A7146] font-semibold text-xs cursor-not-allowed"
+                      />
+                    </div>
+
+                    {/* Valid Status (Auto Selection) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Valid Status (Auto Selection)
+                      </label>
+                      <input
+                        type="text"
+                        readOnly
+                        name="validStatus"
+                        value={formData.validStatus}
+                        className={`w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold cursor-not-allowed ${formData.validStatus === "Valid"
+                            ? "text-emerald-700"
+                            : formData.validStatus === "Invalid"
+                              ? "text-rose-400"
+                              : "text-gray-500"
+                          }`}
+                      />
+                    </div>
+
+                    {/* Appointment Date (Date Field DD-MMM-YY) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5 flex items-center justify-between">
+                        <span>Appointment Date (DD-MMM-YY)</span>
+                        {formData.appointmentDate && (
+                          <span className="text-[11px] font-mono text-[#2A7146]">
+                            {formData.appointmentDate}
+                          </span>
+                        )}
+                      </label>
+                      <input
+                        type="date"
+                        value={parseDDMMMYYToISO(formData.appointmentDate)}
+                        onChange={(e) =>
+                          handleDateChange(
+                            e,
+                            "appointmentDate",
+                            "appointmentMonth"
+                          )
+                        }
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] [color-scheme:light]"
+                      />
+                    </div>
+
+                    {/* Appointment month (Month MMM-YY) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Appointment Month (MMM-YY)
+                      </label>
+                      <input
+                        type="text"
+                        name="appointmentMonth"
+                        value={formData.appointmentMonth}
+                        onChange={handleChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+
+                    {/* Teleconsultation Slot (Drop Down) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Teleconsultation Slot (Drop Down)
+                      </label>
+                      <select
+                        name="teleconsultationSlot"
+                        value={formData.teleconsultationSlot}
+                        onChange={handleChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      >
+                        <option value="">Select Slot</option>
+                        {(formFields.find((f) => f.id === "teleconsultationSlot")?.options || TELECONSULTATION_SLOTS).map((slot) => (
+                          <option key={slot} value={slot}>
+                            {slot}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Consultation Charges (Free text Amount Field) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Consultation Charges (Amount Field)
+                      </label>
+                      <input
+                        type="text"
+                        name="consultationCharges"
+                        value={formData.consultationCharges}
+                        onChange={handleChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+
+                    {/* Surgery Date (Date Field DD-MMM-YY) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5 flex items-center justify-between">
+                        <span>Surgery Date (DD-MMM-YY)</span>
+                        {formData.surgeryDate && (
+                          <span className="text-[11px] font-mono text-[#2A7146]">
+                            {formData.surgeryDate}
+                          </span>
+                        )}
+                      </label>
+                      <input
+                        type="date"
+                        value={parseDDMMMYYToISO(formData.surgeryDate)}
+                        onChange={(e) => handleDateChange(e, "surgeryDate")}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] [color-scheme:light]"
+                      />
+                    </div>
+
+                    {/* Surgery Cost (Free text Amount Field) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Surgery Cost (Amount Field)
+                      </label>
+                      <input
+                        type="text"
+                        name="surgeryCost"
+                        value={formData.surgeryCost}
+                        onChange={handleChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+
+                    {/* Surgery - Payment Received (Free text Amount Field) */}
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Surgery - Payment Received (Amount)
+                      </label>
+                      <input
+                        type="text"
+                        name="surgeryPaymentReceived"
+                        value={formData.surgeryPaymentReceived}
+                        onChange={handleChange}
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      />
+                    </div>
+                  </div>
+                  {renderDynamicSectionFields(4)}
+                </div>
+
+                {/* Section 5: Notes */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+                  <div className="border-b border-slate-200 pb-3 flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[#2A7146]" />
+                    <h3 className="text-sm font-bold text-black uppercase tracking-wider">
+                      5. Notes & Observations
+                    </h3>
+                  </div>
+                  <div>
+                    <textarea
+                      name="notes"
+                      rows={4}
+                      value={formData.notes}
+                      onChange={handleChange}
+                      placeholder="Clinical notes, patient conversation remarks, payment details..."
+                      className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] resize-none"
+                    />
                   </div>
                 </div>
 
-                {/* Mobile Number (10 digits) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Mobile Number (10 digits)
-                  </label>
-                  <input
-                    type="tel"
-                    maxLength={10}
-                    name="mobileNumber"
-                    value={formData.mobileNumber}
-                    onChange={(e) => handlePhoneChange(e, "mobileNumber")}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
+                {/* Bottom Save Bar */}
+                <div className="flex items-center justify-between p-4 bg-white/90 border border-slate-200 rounded-2xl sticky bottom-4 z-20 backdrop-blur-md shadow-sm">
+                  <span className="text-xs text-gray-500">
+                    All changes made above will be updated for Unique ID:{" "}
+                    <strong className="text-black">{formData.uniqueId}</strong>
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <Link
+                      href="/team-leader/leads"
+                      className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-black text-xs font-semibold rounded-xl transition-colors"
+                    >
+                      Cancel
+                    </Link>
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="py-2.5 px-5 bg-[#2A7146] hover:bg-[#235e3a] text-black text-xs font-semibold rounded-xl flex items-center gap-2 shadow-lg shadow-[#2A7146]/20 transition-all active:scale-95 disabled:opacity-50"
+                    >
+                      {saving ? (
+                        <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      ) : (
+                        <Save className="w-3.5 h-3.5" />
+                      )}
+                      <span>Save Changes</span>
+                    </button>
+                  </div>
                 </div>
-
-                {/* Alternate # (10 digits) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Alternate # (10 digits)
-                  </label>
-                  <input
-                    type="tel"
-                    maxLength={10}
-                    name="alternateNumber"
-                    value={formData.alternateNumber}
-                    onChange={(e) => handlePhoneChange(e, "alternateNumber")}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-
-                {/* Caller Name (Drop Down) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Caller Name (Drop Down)
-                  </label>
-                  <select
-                    name="callerName"
-                    value={formData.callerName}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  >
-                    <option value="">Select Caller Name</option>
-                    {callerOptions.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                    {(formFields.find((f) => f.id === "callerName")?.options || ["Self / Direct Call", "Front Desk"])
-                      .filter((opt) => !callerOptions.includes(opt))
-                      .map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-
-                {/* Lead Source (Drop Down) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Lead Source (Drop Down)
-                  </label>
-                  <select
-                    name="leadSource"
-                    value={formData.leadSource}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  >
-                    <option value="">Select Lead Source</option>
-                    {(formFields.find((f) => f.id === "leadSource")?.options || LEAD_SOURCES).map((source) => (
-                      <option key={source} value={source}>
-                        {source}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Referred By (Free text) */}
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Referred By (Free text)
-                  </label>
-                  <input
-                    type="text"
-                    name="referredBy"
-                    value={formData.referredBy}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-              </div>
-              {renderDynamicSectionFields(1)}
+              </form>
             </div>
 
-            {/* Section 2: Patient & Family Profile */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-              <div className="border-b border-slate-200 pb-3 flex items-center gap-2">
-                <User className="w-4 h-4 text-[#2A7146]" />
-                <h3 className="text-sm font-bold text-black uppercase tracking-wider">
-                  2. Patient & Family Profile
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Patient Name (Free text) */}
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Patient Name (Free text)
-                  </label>
-                  <input
-                    type="text"
-                    name="patientName"
-                    value={formData.patientName}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-
-                {/* Patient Age (Number Field with 2 Digits) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Patient Age (2 Digits)
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={2}
-                    name="patientAge"
-                    value={formData.patientAge}
-                    onChange={(e) => handleAgeChange(e, "patientAge")}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-
-                {/* Location (Drop Down with inline Other text field) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Location
-                  </label>
-                  <select
-                    value={selectedLocationOption}
-                    onChange={handleLocationOptionChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  >
-                    <option value="">Select Location</option>
-                    {(formFields.find((f) => f.id === "location")?.options || LOCATIONS).map((loc) => (
-                      <option key={loc} value={loc}>
-                        {loc}
-                      </option>
-                    ))}
-                  </select>
-                  {selectedLocationOption === "Other" && (
-                    <input
-                      type="text"
-                      value={otherLocationText}
-                      onChange={handleOtherLocationTextChange}
-                      placeholder="Enter other city / location..."
-                      className="w-full mt-2 px-3.5 py-2.5 bg-white border border-indigo-500/50 rounded-xl text-black text-xs placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#2A7146] animate-fadeIn"
-                      autoFocus
-                    />
-                  )}
-                </div>
-
-                {/* Spouse Name (Free text) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Spouse Name (Free text)
-                  </label>
-                  <input
-                    type="text"
-                    name="spouseName"
-                    value={formData.spouseName}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-
-                {/* Spouse Age (Number Field with 2 Digits) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Spouse Age (2 Digits)
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={2}
-                    name="spouseAge"
-                    value={formData.spouseAge}
-                    onChange={(e) => handleAgeChange(e, "spouseAge")}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-              </div>
-              {renderDynamicSectionFields(2)}
+            {/* Right Column: Notes History + Change History */}
+            <div className="xl:col-span-4 space-y-6">
+              <NotesHistory
+                notesHistory={notesHistory}
+                leadUniqueId={formData.uniqueId}
+              />
+              <LeadAuditHistory
+                auditLogs={auditLogs}
+                leadCreatedAt={formData.createdAt || formData.leadTimestamp}
+                leadUniqueId={formData.uniqueId}
+              />
             </div>
-
-            {/* Section 3: Clinical & Surgical Details */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-              <div className="border-b border-slate-200 pb-3 flex items-center gap-2">
-                <HeartPulse className="w-4 h-4 text-[#2A7146]" />
-                <h3 className="text-sm font-bold text-black uppercase tracking-wider">
-                  3. Clinical & Surgical Information
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Looking for Treatment (Drop Down with inline Other text field) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Looking for Treatment
-                  </label>
-                  <select
-                    value={selectedTreatmentOption}
-                    onChange={handleTreatmentOptionChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  >
-                    <option value="">Select Treatment</option>
-                    {(formFields.find((f) => f.id === "lookingForTreatment")?.options || TREATMENTS).map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                  {selectedTreatmentOption === "Other" && (
-                    <input
-                      type="text"
-                      value={otherTreatmentText}
-                      onChange={handleOtherTreatmentTextChange}
-                      placeholder="Enter other treatment..."
-                      className="w-full mt-2 px-3.5 py-2.5 bg-white border border-indigo-500/50 rounded-xl text-black text-xs placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#2A7146] animate-fadeIn"
-                      autoFocus
-                    />
-                  )}
-                </div>
-
-                {/* Treatment Requirements (Free text) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Treatment Requirements (Free text)
-                  </label>
-                  <input
-                    type="text"
-                    name="treatmentRequirements"
-                    value={formData.treatmentRequirements}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-
-                {/* Pre Conditions (Free text) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Pre Conditions (Free text)
-                  </label>
-                  <input
-                    type="text"
-                    name="preConditions"
-                    value={formData.preConditions}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-
-                {/* Surgery Details (Free text) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Surgery Details (Free text)
-                  </label>
-                  <input
-                    type="text"
-                    name="surgeryDetails"
-                    value={formData.surgeryDetails}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-              </div>
-              {renderDynamicSectionFields(3)}
-            </div>
-
-            {/* Section 4: Follow Up, Disposition & Appointments */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-              <div className="border-b border-slate-200 pb-3 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#2A7146]" />
-                <h3 className="text-sm font-bold text-black uppercase tracking-wider">
-                  4. Disposition, Appointments & Follow-up
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* Follow Up Date (Date Field DD-MMM-YY) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5 flex items-center justify-between">
-                    <span>Follow Up Date (DD-MMM-YY)</span>
-                    {formData.followUpDate && (
-                      <span className="text-[11px] font-mono text-[#2A7146]">
-                        {formData.followUpDate}
-                      </span>
-                    )}
-                  </label>
-                  <input
-                    type="date"
-                    value={parseDDMMMYYToISO(formData.followUpDate)}
-                    onChange={(e) => handleDateChange(e, "followUpDate")}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] [color-scheme:light]"
-                  />
-                </div>
-
-                {/* Sub Dispositions (Drop Down) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Sub Dispositions (Drop Down)
-                  </label>
-                  <select
-                    name="subDispositions"
-                    value={formData.subDispositions}
-                    onChange={handleSubDispositionChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  >
-                    <option value="">Select Sub Disposition</option>
-                    {(formFields.find((f) => f.id === "subDispositions")?.options || Object.keys(SUB_DISPOSITIONS_MAP)).map((sub) => (
-                      <option key={sub} value={sub}>
-                        {sub}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Dispositions (Auto Selection) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Dispositions (Auto Selection)
-                  </label>
-                  <input
-                    type="text"
-                    readOnly
-                    name="dispositions"
-                    value={formData.dispositions}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[#2A7146] font-semibold text-xs cursor-not-allowed"
-                  />
-                </div>
-
-                {/* Valid Status (Auto Selection) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Valid Status (Auto Selection)
-                  </label>
-                  <input
-                    type="text"
-                    readOnly
-                    name="validStatus"
-                    value={formData.validStatus}
-                    className={`w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold cursor-not-allowed ${
-                      formData.validStatus === "Valid"
-                        ? "text-emerald-700"
-                        : formData.validStatus === "Invalid"
-                        ? "text-rose-400"
-                        : "text-gray-500"
-                    }`}
-                  />
-                </div>
-
-                {/* Appointment Date (Date Field DD-MMM-YY) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5 flex items-center justify-between">
-                    <span>Appointment Date (DD-MMM-YY)</span>
-                    {formData.appointmentDate && (
-                      <span className="text-[11px] font-mono text-[#2A7146]">
-                        {formData.appointmentDate}
-                      </span>
-                    )}
-                  </label>
-                  <input
-                    type="date"
-                    value={parseDDMMMYYToISO(formData.appointmentDate)}
-                    onChange={(e) =>
-                      handleDateChange(
-                        e,
-                        "appointmentDate",
-                        "appointmentMonth"
-                      )
-                    }
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] [color-scheme:light]"
-                  />
-                </div>
-
-                {/* Appointment month (Month MMM-YY) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Appointment Month (MMM-YY)
-                  </label>
-                  <input
-                    type="text"
-                    name="appointmentMonth"
-                    value={formData.appointmentMonth}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-
-                {/* Teleconsultation Slot (Drop Down) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Teleconsultation Slot (Drop Down)
-                  </label>
-                  <select
-                    name="teleconsultationSlot"
-                    value={formData.teleconsultationSlot}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  >
-                    <option value="">Select Slot</option>
-                    {(formFields.find((f) => f.id === "teleconsultationSlot")?.options || TELECONSULTATION_SLOTS).map((slot) => (
-                      <option key={slot} value={slot}>
-                        {slot}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Consultation Charges (Free text Amount Field) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Consultation Charges (Amount Field)
-                  </label>
-                  <input
-                    type="text"
-                    name="consultationCharges"
-                    value={formData.consultationCharges}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-
-                {/* Surgery Date (Date Field DD-MMM-YY) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5 flex items-center justify-between">
-                    <span>Surgery Date (DD-MMM-YY)</span>
-                    {formData.surgeryDate && (
-                      <span className="text-[11px] font-mono text-[#2A7146]">
-                        {formData.surgeryDate}
-                      </span>
-                    )}
-                  </label>
-                  <input
-                    type="date"
-                    value={parseDDMMMYYToISO(formData.surgeryDate)}
-                    onChange={(e) => handleDateChange(e, "surgeryDate")}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] [color-scheme:light]"
-                  />
-                </div>
-
-                {/* Surgery Cost (Free text Amount Field) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Surgery Cost (Amount Field)
-                  </label>
-                  <input
-                    type="text"
-                    name="surgeryCost"
-                    value={formData.surgeryCost}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-
-                {/* Surgery - Payment Received (Free text Amount Field) */}
-                <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
-                    Surgery - Payment Received (Amount)
-                  </label>
-                  <input
-                    type="text"
-                    name="surgeryPaymentReceived"
-                    value={formData.surgeryPaymentReceived}
-                    onChange={handleChange}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                  />
-                </div>
-              </div>
-              {renderDynamicSectionFields(4)}
-            </div>
-
-            {/* Section 5: Notes */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
-              <div className="border-b border-slate-200 pb-3 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#2A7146]" />
-                <h3 className="text-sm font-bold text-black uppercase tracking-wider">
-                  5. Notes & Observations
-                </h3>
-              </div>
-              <div>
-                <textarea
-                  name="notes"
-                  rows={4}
-                  value={formData.notes}
-                  onChange={handleChange}
-                  placeholder="Clinical notes, patient conversation remarks, payment details..."
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] resize-none"
-                />
-              </div>
-            </div>
-
-            {/* Bottom Save Bar */}
-            <div className="flex items-center justify-between p-4 bg-white/90 border border-slate-200 rounded-2xl sticky bottom-4 z-20 backdrop-blur-md shadow-sm">
-              <span className="text-xs text-gray-500">
-                All changes made above will be updated for Unique ID:{" "}
-                <strong className="text-black">{formData.uniqueId}</strong>
-              </span>
-              <div className="flex items-center gap-3">
-                <Link
-                  href="/team-leader/leads"
-                  className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-black text-xs font-semibold rounded-xl transition-colors"
-                >
-                  Cancel
-                </Link>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="py-2.5 px-5 bg-[#2A7146] hover:bg-[#235e3a] text-black text-xs font-semibold rounded-xl flex items-center gap-2 shadow-lg shadow-[#2A7146]/20 transition-all active:scale-95 disabled:opacity-50"
-                >
-                  {saving ? (
-                    <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  ) : (
-                    <Save className="w-3.5 h-3.5" />
-                  )}
-                  <span>Save Changes</span>
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
-
-        {/* Right Column: Notes History + Change History */}
-        <div className="xl:col-span-4 space-y-6">
-          <NotesHistory
-            notesHistory={notesHistory}
-            leadUniqueId={formData.uniqueId}
-          />
-          <LeadAuditHistory
-            auditLogs={auditLogs}
-            leadCreatedAt={formData.createdAt || formData.leadTimestamp}
-            leadUniqueId={formData.uniqueId}
-          />
-        </div>
+          </div>
+        </main>
+        <Footer />
       </div>
-    </main>
-    <Footer />
-  </div>
-</div>
+    </div>
   );
 }

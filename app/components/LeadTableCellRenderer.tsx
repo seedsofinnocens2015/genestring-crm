@@ -105,6 +105,41 @@ export function renderLeadTableCell({ colId, lead }: LeadTableCellProps) {
         </td>
       );
 
+    case "profileTestName":
+      return (
+        <td key={colId} className="px-4 py-3.5 text-black font-medium truncate max-w-[160px]" title={lead.profileTestName}>
+          {lead.profileTestName || "-"}
+        </td>
+      );
+
+    case "testName":
+      return (
+        <td key={colId} className="px-4 py-3.5 text-black font-medium truncate max-w-[160px]" title={lead.testName}>
+          {lead.testName || "-"}
+        </td>
+      );
+
+    case "testCount":
+      return (
+        <td key={colId} className="px-4 py-3.5 font-mono text-black">
+          {lead.testCount || "-"}
+        </td>
+      );
+
+    case "testPrice":
+      return (
+        <td key={colId} className="px-4 py-3.5 font-mono text-black">
+          {lead.testPrice || "-"}
+        </td>
+      );
+
+    case "totalTestPrice":
+      return (
+        <td key={colId} className="px-4 py-3.5 font-mono font-semibold text-black">
+          {lead.totalTestPrice || "-"}
+        </td>
+      );
+
     case "lookingForTreatment":
       return (
         <td key={colId} className="px-4 py-3.5 text-black font-medium">
