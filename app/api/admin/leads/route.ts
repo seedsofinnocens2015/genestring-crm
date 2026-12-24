@@ -3,7 +3,11 @@ import { cookies } from "next/headers";
 import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/mongodb";
 import { Lead } from "@/models/Lead";
-import { getFormattedTimestamp, getTodayDDMMMYY } from "@/lib/leadOptions";
+import {
+  getFormattedTimestamp,
+  getTodayDDMMMYY,
+  SUB_DISPOSITIONS_MAP,
+} from "@/lib/leadOptions";
 import {
   getLeadsServerCache,
   getLastInvalidationTimestamp,
@@ -256,6 +260,11 @@ export async function POST(req: Request) {
       spouseAge,
       location,
       otherCity,
+      patientAddress,
+      pincode,
+      city,
+      state,
+      country,
       lookingForTreatment,
       treatment,
       preConditions,
@@ -269,6 +278,8 @@ export async function POST(req: Request) {
       testCount,
       testPrice,
       totalTestPrice,
+      offeredPrice,
+      discountPercent,
       referredBy,
       leadSource,
       followUpDate,
@@ -280,6 +291,8 @@ export async function POST(req: Request) {
       validStatus,
       appointmentDate,
       appointmentMonth,
+      sampleCollectionDate,
+      sampleCollectionTimeSlot,
       teleconsultationSlot,
       appointmentSlot,
       consultationCharges,
@@ -302,6 +315,13 @@ export async function POST(req: Request) {
     const finalMonth = (month || "").trim();
     const currentTimestamp = body.leadTimestamp?.trim() || getFormattedTimestamp(new Date());
 
+    const finalSubDisp = (subDispositions || subDisposition || "").trim();
+    const mappedSubDisp = finalSubDisp ? SUB_DISPOSITIONS_MAP[finalSubDisp] : undefined;
+    const finalDisposition =
+      (dispositions || disposition || "").trim() || mappedSubDisp?.disposition || "";
+    const finalValidStatus =
+      (validStatus || "").trim() || mappedSubDisp?.validStatus || "";
+
     const newLead = await Lead.create({
       uniqueId: uniqueId.trim(),
       date: finalDate,
@@ -319,6 +339,11 @@ export async function POST(req: Request) {
       spouseAge: (spouseAge || "").trim(),
       location: (location || "").trim(),
       otherCity: (otherCity || "").trim(),
+      patientAddress: String(patientAddress || "").trim(),
+      pincode: String(pincode || "").trim(),
+      city: String(city || "").trim(),
+      state: String(state || "").trim(),
+      country: String(country || "").trim(),
       lookingForTreatment: (lookingForTreatment || treatment || "").trim(),
       preConditions: (preConditions || preCondition || "").trim(),
       surgeryDetails: (surgeryDetails || surgicalData || "").trim(),
@@ -328,14 +353,18 @@ export async function POST(req: Request) {
       testCount: String(testCount || "").trim(),
       testPrice: String(testPrice || "").trim(),
       totalTestPrice: String(totalTestPrice || "").trim(),
+      offeredPrice: String(offeredPrice || "").trim(),
+      discountPercent: String(discountPercent || "").trim(),
       referredBy: (referredBy || "").trim(),
       leadSource: (leadSource || "").trim(),
       followUpDate: (followUpDate || followUpDates || "").trim(),
-      subDispositions: (subDispositions || subDisposition || "").trim(),
-      dispositions: (dispositions || disposition || "").trim(),
-      validStatus: (validStatus || "").trim(),
+      subDispositions: finalSubDisp,
+      dispositions: finalDisposition,
+      validStatus: finalValidStatus,
       appointmentDate: (appointmentDate || "").trim(),
       appointmentMonth: (appointmentMonth || "").trim(),
+      sampleCollectionDate: String(sampleCollectionDate || "").trim(),
+      sampleCollectionTimeSlot: String(sampleCollectionTimeSlot || "").trim(),
       teleconsultationSlot: (teleconsultationSlot || appointmentSlot || "").trim(),
       consultationCharges: (consultationCharges || teleConsultationCharges || "").trim(),
       notes: (notes || "").trim(),

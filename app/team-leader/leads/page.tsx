@@ -84,8 +84,8 @@ export interface LeadFilters {
   validStatus: string;
   appointmentDateFrom: string;
   appointmentDateTo: string;
-  surgeryDateFrom: string;
-  surgeryDateTo: string;
+  sampleCollectionDateFrom: string;
+  sampleCollectionDateTo: string;
   quickMetricFilter?: string;
 }
 
@@ -103,8 +103,8 @@ export const initialFilters: LeadFilters = {
   validStatus: "",
   appointmentDateFrom: "",
   appointmentDateTo: "",
-  surgeryDateFrom: "",
-  surgeryDateTo: "",
+  sampleCollectionDateFrom: "",
+  sampleCollectionDateTo: "",
   quickMetricFilter: "",
 };
 
@@ -144,9 +144,14 @@ const TABLE_COLUMNS: ColumnConfig[] = [
   { id: "patientName", label: "Patient Name" },
   { id: "patientAge", label: "Patient Age" },
   { id: "location", label: "Location" },
-  { id: "spouseName", label: "Spouse Name" },
-  { id: "spouseAge", label: "Spouse Age" },
-  { id: "date", label: "Date (DD-MMM-YY)" },
+  { id: "spouseName", label: "Patient 2 / 2nd Profile" },
+  { id: "spouseAge", label: "Patient 2 / 2nd Profile Age" },
+  { id: "patientAddress", label: "Patient Address" },
+  { id: "pincode", label: "Pincode" },
+  { id: "city", label: "City" },
+  { id: "state", label: "State" },
+  { id: "country", label: "Country" },
+  { id: "date", label: "Lead Created Date" },
   { id: "leadTimestamp", label: "Time Stamp" },
   { id: "mobileNumber", label: "Mobile Number" },
   { id: "alternateNumber", label: "Alternate #" },
@@ -158,17 +163,16 @@ const TABLE_COLUMNS: ColumnConfig[] = [
   { id: "testCount", label: "Test Count" },
   { id: "testPrice", label: "Test Price" },
   { id: "totalTestPrice", label: "Total Test Price" },
+  { id: "offeredPrice", label: "Offered Price" },
+  { id: "discountPercent", label: "Discount %" },
   { id: "followUpDate", label: "Follow Up Date" },
   { id: "subDispositions", label: "Sub Dispositions" },
   { id: "dispositions", label: "Dispositions" },
   { id: "validStatus", label: "Valid Status" },
   { id: "appointmentDate", label: "Appointment Date" },
   { id: "appointmentMonth", label: "Appointment Month" },
-  { id: "teleconsultationSlot", label: "Teleconsultation Slot" },
-  { id: "consultationCharges", label: "Consultation Charges" },
-  { id: "surgeryDate", label: "Surgery Date" },
-  { id: "surgeryCost", label: "Surgery Cost" },
-  { id: "surgeryPaymentReceived", label: "Surgery Payment Received" },
+  { id: "sampleCollectionDate", label: "Sample Collection Date" },
+  { id: "sampleCollectionTimeSlot", label: "Sample Collection Time Slot" },
   { id: "notes", label: "Notes" },
 ];
 
@@ -436,9 +440,14 @@ export default function TeamLeaderLeadsPage() {
       if (visibleColumns.patientName) row["Patient Name"] = lead.patientName || "-";
       if (visibleColumns.patientAge) row["Patient Age"] = lead.patientAge || "-";
       if (visibleColumns.location) row["Location"] = lead.location || lead.otherCity || "-";
-      if (visibleColumns.spouseName) row["Spouse Name"] = lead.spouseName || "-";
-      if (visibleColumns.spouseAge) row["Spouse Age"] = lead.spouseAge || "-";
-      if (visibleColumns.date) row["Date (DD-MMM-YY)"] = lead.date || lead.dateOfLead || "-";
+      if (visibleColumns.spouseName) row["Patient 2 / 2nd Profile"] = lead.spouseName || "-";
+      if (visibleColumns.spouseAge) row["Patient 2 / 2nd Profile Age"] = lead.spouseAge || "-";
+      if (visibleColumns.patientAddress) row["Patient Address"] = lead.patientAddress || "-";
+      if (visibleColumns.pincode) row["Pincode"] = lead.pincode || "-";
+      if (visibleColumns.city) row["City"] = lead.city || "-";
+      if (visibleColumns.state) row["State"] = lead.state || "-";
+      if (visibleColumns.country) row["Country"] = lead.country || "-";
+      if (visibleColumns.date) row["Lead Created Date"] = lead.date || lead.dateOfLead || "-";
       if (visibleColumns.leadTimestamp) {
         row["Time Stamp"] =
           lead.leadTimestamp ||
@@ -463,25 +472,17 @@ export default function TeamLeaderLeadsPage() {
       if (visibleColumns.testCount) row["Test Count"] = lead.testCount || "-";
       if (visibleColumns.testPrice) row["Test Price"] = lead.testPrice || "-";
       if (visibleColumns.totalTestPrice) row["Total Test Price"] = lead.totalTestPrice || "-";
+      if (visibleColumns.offeredPrice) row["Offered Price"] = lead.offeredPrice || "-";
+      if (visibleColumns.discountPercent) row["Discount %"] = lead.discountPercent || "-";
       if (visibleColumns.followUpDate) row["Follow Up Date"] = lead.followUpDate || lead.followUpDates || "-";
       if (visibleColumns.subDispositions) row["Sub Dispositions"] = lead.subDispositions || lead.subDisposition || "-";
       if (visibleColumns.dispositions) row["Dispositions"] = lead.dispositions || lead.disposition || "-";
       if (visibleColumns.validStatus) row["Valid Status"] = lead.validStatus || "-";
       if (visibleColumns.appointmentDate) row["Appointment Date"] = lead.appointmentDate || "-";
       if (visibleColumns.appointmentMonth) row["Appointment Month"] = lead.appointmentMonth || "-";
-      if (visibleColumns.teleconsultationSlot) {
-        row["Teleconsultation Slot"] = lead.teleconsultationSlot || lead.appointmentSlot || "-";
-      }
-      if (visibleColumns.consultationCharges) {
-        row["Consultation Charges"] =
-          lead.consultationCharges || lead.teleConsultationCharges
-            ? lead.consultationCharges || lead.teleConsultationCharges
-            : "-";
-      }
-      if (visibleColumns.surgeryDate) row["Surgery Date"] = lead.surgeryDate || "-";
-      if (visibleColumns.surgeryCost) row["Surgery Cost"] = lead.surgeryCost || "-";
-      if (visibleColumns.surgeryPaymentReceived) {
-        row["Surgery Payment Received"] = lead.surgeryPaymentReceived || lead.surgeryReceipt || "-";
+      if (visibleColumns.sampleCollectionDate) row["Sample Collection Date"] = lead.sampleCollectionDate || "-";
+      if (visibleColumns.sampleCollectionTimeSlot) {
+        row["Sample Collection Time Slot"] = lead.sampleCollectionTimeSlot || "-";
       }
       if (visibleColumns.notes) row["Notes"] = lead.notes || "-";
 
@@ -737,7 +738,7 @@ export default function TeamLeaderLeadsPage() {
     if (filters.dispositions) count++;
     if (filters.validStatus) count++;
     if (filters.appointmentDateFrom || filters.appointmentDateTo) count++;
-    if (filters.surgeryDateFrom || filters.surgeryDateTo) count++;
+    if (filters.sampleCollectionDateFrom || filters.sampleCollectionDateTo) count++;
     if (filters.quickMetricFilter) count++;
     return count;
   }, [filters]);
@@ -865,7 +866,7 @@ export default function TeamLeaderLeadsPage() {
       }
 
       // 12. Surgery Date wise
-      if (!matchesDateRange(lead.surgeryDate, filters.surgeryDateFrom, filters.surgeryDateTo)) {
+      if (!matchesDateRange(lead.sampleCollectionDate, filters.sampleCollectionDateFrom, filters.sampleCollectionDateTo)) {
         return false;
       }
 
@@ -1187,14 +1188,14 @@ export default function TeamLeaderLeadsPage() {
                   </span>
                 )}
 
-                {(filters.surgeryDateFrom || filters.surgeryDateTo) && (
+                {(filters.sampleCollectionDateFrom || filters.sampleCollectionDateTo) && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-[#2A7146]/10 text-[#2A7146] border border-[#2A7146]/20">
-                    <span>Surgery: {filters.surgeryDateFrom || "Start"} to {filters.surgeryDateTo || "End"}</span>
+                    <span>Sample Collection: {filters.sampleCollectionDateFrom || "Start"} to {filters.sampleCollectionDateTo || "End"}</span>
                     <button
                       type="button"
                       onClick={() => {
-                        updateFilter("surgeryDateFrom", "");
-                        updateFilter("surgeryDateTo", "");
+                        updateFilter("sampleCollectionDateFrom", "");
+                        updateFilter("sampleCollectionDateTo", "");
                       }}
                       className="hover:text-black"
                     >

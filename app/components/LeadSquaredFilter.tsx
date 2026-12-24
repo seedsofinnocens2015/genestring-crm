@@ -24,7 +24,7 @@ import { LeadFilters } from "@/app/admin/leads/page";
 import { DISPOSITIONS, VALID_STATUS_LIST } from "@/lib/leadOptions";
 
 export interface FilterFieldMeta {
-  key: keyof LeadFilters | "leadEntryDate" | "followUpDate" | "appointmentDate" | "surgeryDate";
+  key: keyof LeadFilters | "leadEntryDate" | "followUpDate" | "appointmentDate" | "sampleCollectionDate";
   label: string;
   type: "select" | "dateRange";
   options?: string[];
@@ -92,11 +92,11 @@ export const ALL_AVAILABLE_FILTER_FIELDS: FilterFieldMeta[] = [
     toKey: "appointmentDateTo",
   },
   {
-    key: "surgeryDate",
-    label: "Surgery Date",
+    key: "sampleCollectionDate",
+    label: "Sample Collection Date",
     type: "dateRange",
-    fromKey: "surgeryDateFrom",
-    toKey: "surgeryDateTo",
+    fromKey: "sampleCollectionDateFrom",
+    toKey: "sampleCollectionDateTo",
   },
 ];
 
@@ -841,19 +841,19 @@ export default function LeadSquaredFilter({
                   </div>
                 </div>
 
-                {/* 11. Surgery Date */}
+                {/* 11. Sample Collection Date */}
                 <div className="space-y-1.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
                   <label className="font-bold text-slate-800 flex items-center gap-1.5">
                     <Calendar className="w-3.5 h-3.5 text-[#2A7146]" />
-                    <span>Surgery Date</span>
+                    <span>Sample Collection Date</span>
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <span className="block text-[10px] text-slate-500">From</span>
                       <input
                         type="date"
-                        value={filters.surgeryDateFrom}
-                        onChange={(e) => updateFilter("surgeryDateFrom", e.target.value)}
+                        value={filters.sampleCollectionDateFrom}
+                        onChange={(e) => updateFilter("sampleCollectionDateFrom", e.target.value)}
                         className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-xs [color-scheme:light]"
                       />
                     </div>
@@ -861,8 +861,8 @@ export default function LeadSquaredFilter({
                       <span className="block text-[10px] text-slate-500">To</span>
                       <input
                         type="date"
-                        value={filters.surgeryDateTo}
-                        onChange={(e) => updateFilter("surgeryDateTo", e.target.value)}
+                        value={filters.sampleCollectionDateTo}
+                        onChange={(e) => updateFilter("sampleCollectionDateTo", e.target.value)}
                         className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-xs [color-scheme:light]"
                       />
                     </div>

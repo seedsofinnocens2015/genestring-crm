@@ -241,6 +241,11 @@ export async function POST(req: Request) {
         spouseAge: String(item.spouseAge || "").trim(),
         location: String(item.location || item.otherCity || "").trim(),
         otherCity: String(item.otherCity || "").trim(),
+        patientAddress: String(item.patientAddress || "").trim(),
+        pincode: String(item.pincode || "").trim(),
+        city: String(item.city || "").trim(),
+        state: String(item.state || "").trim(),
+        country: String(item.country || "").trim(),
         lookingForTreatment: String(
           item.lookingForTreatment || item.treatmentRequired || item.treatment || ""
         ).trim(),
@@ -249,6 +254,13 @@ export async function POST(req: Request) {
         ).trim(),
         preConditions: String(item.preConditions || item.preCondition || "").trim(),
         surgeryDetails: String(item.surgeryDetails || item.surgicalData || "").trim(),
+        profileTestName: String(item.profileTestName || "").trim(),
+        testName: String(item.testName || "").trim(),
+        testCount: String(item.testCount || "").trim(),
+        testPrice: String(item.testPrice || "").trim(),
+        totalTestPrice: String(item.totalTestPrice || "").trim(),
+        offeredPrice: String(item.offeredPrice || "").trim(),
+        discountPercent: String(item.discountPercent || "").trim(),
         referredBy: String(item.referredBy || "").trim(),
         leadSource: String(item.leadSource || "").trim(),
         followUpDate: parseAnyDateServer(item.followUpDate || item.followUpDates || ""),
@@ -264,6 +276,8 @@ export async function POST(req: Request) {
           const stored = String(item.appointmentMonth || "").trim();
           return monthFromDDMMMYYServer(ad) || stored;
         })(),
+        sampleCollectionDate: parseAnyDateServer(item.sampleCollectionDate || ""),
+        sampleCollectionTimeSlot: String(item.sampleCollectionTimeSlot || "").trim(),
         teleconsultationSlot: String(item.teleconsultationSlot || item.appointmentSlot || "").trim(),
         consultationCharges: String(
           item.consultationCharges || item.teleConsultationCharges || ""

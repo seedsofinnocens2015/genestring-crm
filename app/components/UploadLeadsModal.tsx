@@ -285,9 +285,14 @@ export default function UploadLeadsModal({
           "patientName"
         );
         const pAge = getVal("Patient Age", "Age", "age", "patientAge");
-        const sName = getVal("Spouse Name", "spouseName", "Spouse");
-        const sAge = getVal("Spouse Age", "spouseAge");
-        const loc = getVal("Location", "city", "City", "location", "Branch");
+        const sName = getVal("Patient 2 / 2nd Profile", "Patient 2", "2nd Profile", "Spouse Name", "spouseName", "Spouse");
+        const sAge = getVal("Patient 2 / 2nd Profile Age", "Patient 2 Age", "2nd Profile Age", "Spouse Age", "spouseAge");
+        const loc = getVal("Location", "Location", "location", "Branch");
+        const addr = getVal("Patient Address", "Address", "patientAddress");
+        const pin = getVal("Pincode", "Pin Code", "pincode", "Postal Code");
+        const pCity = getVal("City", "CityName", "city");
+        const pState = getVal("State", "StateName", "state");
+        const pCountry = getVal("Country", "country");
         const caller = getVal("Caller Name", "callerName", "Caller", "Agent");
         const leadSrc = getVal(
           "Lead Source",
@@ -297,27 +302,13 @@ export default function UploadLeadsModal({
           "campaign"
         );
         const referred = getVal("Referred By", "referredBy", "Referral");
-        const treat = getVal(
-          "Looking for Test",
-          "Treatment",
-          "treatment",
-          "lookingForTreatment"
-        );
-        const treatReq = getVal(
-          "Treatment Requirements",
-          "treatmentRequirements",
-          "Requirements"
-        );
-        const preCond = getVal(
-          "Pre Conditions",
-          "preConditions",
-          "Medical History"
-        );
-        const surgDetails = getVal(
-          "Surgery Details",
-          "surgeryDetails",
-          "Surgical Data"
-        );
+        const profTest = getVal("Profile Test Name", "profileTestName", "Profile");
+        const tName = getVal("Test Name", "testName", "Tests");
+        const tCount = getVal("Test Count", "testCount");
+        const tPrice = getVal("Test Price", "testPrice");
+        const tTotal = getVal("Total Test Price", "totalTestPrice", "Total Price");
+        const oPrice = getVal("Offered Price", "offeredPrice");
+        const dPct = getVal("Discount %", "Discount", "discountPercent");
         const followUp = parseAnyDate(getRawVal(
           "Follow Up Date",
           "followUpDate",
@@ -337,15 +328,14 @@ export default function UploadLeadsModal({
         ));
         const apptMonth = monthFromDDMMMYY(apptDate) ||
           getVal("Appointment Month", "appointmentMonth");
-        const apptSlot = getVal(
-          "Teleconsultation Slot",
-          "teleconsultationSlot",
-          "Slot"
-        );
-        const consultFee = getVal(
-          "Consultation Charges",
-          "consultationCharges",
-          "Fee"
+        const sampleDate = parseAnyDate(getRawVal(
+          "Sample Collection Date",
+          "sampleCollectionDate"
+        ));
+        const sampleSlot = getVal(
+          "Sample Collection Time Slot",
+          "sampleCollectionTimeSlot",
+          "Time Slot"
         );
         const notes = getVal(
           "Notes",
@@ -353,13 +343,6 @@ export default function UploadLeadsModal({
           "Remarks",
           "Observation",
           "Observations"
-        );
-        const surgDate = parseAnyDate(getRawVal("Surgery Date", "surgeryDate"));
-        const surgCost = getVal("Surgery Cost", "surgeryCost");
-        const surgPay = getVal(
-          "Surgery Payment Received",
-          "surgeryPaymentReceived",
-          "Payment Received"
         );
 
         return {
@@ -373,25 +356,30 @@ export default function UploadLeadsModal({
           spouseName: sName,
           spouseAge: sAge,
           location: loc,
+          patientAddress: addr,
+          pincode: pin,
+          city: pCity,
+          state: pState,
+          country: pCountry || (pin ? "India" : ""),
           callerName: caller,
           leadSource: leadSrc || "Excel Import",
           referredBy: referred,
-          lookingForTreatment: treat,
-          treatmentRequirements: treatReq,
-          preConditions: preCond,
-          surgeryDetails: surgDetails,
+          profileTestName: profTest,
+          testName: tName,
+          testCount: tCount,
+          testPrice: tPrice,
+          totalTestPrice: tTotal,
+          offeredPrice: oPrice,
+          discountPercent: dPct,
           followUpDate: followUp,
           subDispositions: subDisp,
           dispositions: disp,
           validStatus: validStat,
           appointmentDate: apptDate,
           appointmentMonth: apptMonth,
-          teleconsultationSlot: apptSlot,
-          consultationCharges: consultFee,
+          sampleCollectionDate: sampleDate,
+          sampleCollectionTimeSlot: sampleSlot,
           notes: notes,
-          surgeryDate: surgDate,
-          surgeryCost: surgCost,
-          surgeryPaymentReceived: surgPay,
         };
       });
 
@@ -432,30 +420,36 @@ export default function UploadLeadsModal({
   const handleDownloadSample = () => {
     const sampleHeaders = [
       {
+        "Lead Created Date": "28-Sep-26",
         "Patient Name": "Rahul Sharma",
         "Mobile Number": "9876543210",
         "Patient Age": "32",
         "Location": "Delhi MN",
-        "Spouse Name": "Pooja Sharma",
-        "Spouse Age": "29",
+        "Patient 2 / 2nd Profile": "Pooja Sharma",
+        "Patient 2 / 2nd Profile Age": "29",
+        "Patient Address": "B-12 Sector 15, Noida",
+        "Pincode": "201301",
+        "City": "Noida",
+        "State": "Uttar Pradesh",
+        "Country": "India",
         "Alternate #": "9123456789",
         "Caller Name": "Admin",
         "Lead Source": "Google Search Ads",
-        "Looking for Test": "IVF",
-        "Treatment Requirements": "Initial Consultation",
-        "Pre Conditions": "None",
-        "Surgery Details": "N/A",
+        "Profile Test Name": "Genestrings Comprehensive Panel",
+        "Test Name": "CBC | Thyroid Profile",
+        "Test Count": "2",
+        "Test Price": "2500",
+        "Total Test Price": "2500",
+        "Offered Price": "2000",
+        "Discount %": "20%",
         "Follow Up Date": "30-Sep-26",
         "Sub Dispositions": "Appointment Booked",
         "Dispositions": "Converted",
         "Valid Status": "Valid",
         "Appointment Date": "02-Oct-26",
-        "Teleconsultation Slot": "10:00 AM - 10:30 AM",
-        "Consultation Charges": "500",
-        "Surgery Date": "",
-        "Surgery Cost": "",
-        "Surgery Payment Received": "",
-        "Notes": "Patient interested in IVF treatment at Delhi branch.",
+        "Sample Collection Date": "03-Oct-26",
+        "Sample Collection Time Slot": "09:00 - 09:30",
+        "Notes": "Patient interested in home sample collection.",
       },
     ];
 
@@ -644,30 +638,34 @@ export default function UploadLeadsModal({
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Patient Name</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Patient Age</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Location</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Spouse Name</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Spouse Age</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Date (DD-MMM-YY)</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Patient 2 / 2nd Profile</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Patient 2 Age</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Patient Address</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Pincode</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">City</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">State</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Country</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Lead Created Date</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Time Stamp</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Mobile Number</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Alternate #</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Caller Name</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Lead Source</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Referred By</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Looking for Test</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Treatment Requirements</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Pre Conditions</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Surgery Details</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Profile Test Name</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Test Name</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Test Count</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Total Test Price</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Offered Price</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Discount %</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Follow Up Date</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Sub Dispositions</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Dispositions</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Valid Status</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Appointment Date</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Appointment Month</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Teleconsultation Slot</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Consultation Charges</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Surgery Date</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Surgery Cost</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Surgery Payment Received</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Sample Collection Date</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Sample Collection Time Slot</th>
                         <th className="px-3 py-2.5 bg-slate-100">Notes</th>
                       </tr>
                     </thead>
@@ -692,6 +690,21 @@ export default function UploadLeadsModal({
                           <td className="px-3 py-2 font-mono text-black border-r border-slate-100 text-center">
                             {lead.spouseAge || "-"}
                           </td>
+                          <td className="px-3 py-2 text-black max-w-xs truncate border-r border-slate-100" title={lead.patientAddress}>
+                            {lead.patientAddress || "-"}
+                          </td>
+                          <td className="px-3 py-2 font-mono text-black border-r border-slate-100">
+                            {lead.pincode || "-"}
+                          </td>
+                          <td className="px-3 py-2 text-black border-r border-slate-100">
+                            {lead.city || "-"}
+                          </td>
+                          <td className="px-3 py-2 text-black border-r border-slate-100">
+                            {lead.state || "-"}
+                          </td>
+                          <td className="px-3 py-2 text-black border-r border-slate-100">
+                            {lead.country || "-"}
+                          </td>
                           <td className="px-3 py-2 font-mono text-black border-r border-slate-100">
                             {lead.date || "-"}
                           </td>
@@ -713,17 +726,23 @@ export default function UploadLeadsModal({
                           <td className="px-3 py-2 text-black border-r border-slate-100">
                             {lead.referredBy || "-"}
                           </td>
-                          <td className="px-3 py-2 text-black font-medium border-r border-slate-100">
-                            {lead.lookingForTreatment || "-"}
+                          <td className="px-3 py-2 text-black max-w-xs truncate border-r border-slate-100" title={lead.profileTestName}>
+                            {lead.profileTestName || "-"}
                           </td>
-                          <td className="px-3 py-2 text-black max-w-xs truncate border-r border-slate-100" title={lead.treatmentRequirements}>
-                            {lead.treatmentRequirements || "-"}
+                          <td className="px-3 py-2 text-black max-w-xs truncate border-r border-slate-100" title={lead.testName}>
+                            {lead.testName || "-"}
                           </td>
-                          <td className="px-3 py-2 text-black max-w-xs truncate border-r border-slate-100" title={lead.preConditions}>
-                            {lead.preConditions || "-"}
+                          <td className="px-3 py-2 font-mono text-black border-r border-slate-100">
+                            {lead.testCount || "-"}
                           </td>
-                          <td className="px-3 py-2 text-black max-w-xs truncate border-r border-slate-100" title={lead.surgeryDetails}>
-                            {lead.surgeryDetails || "-"}
+                          <td className="px-3 py-2 font-mono text-black border-r border-slate-100">
+                            {lead.totalTestPrice || "-"}
+                          </td>
+                          <td className="px-3 py-2 font-mono text-[#2A7146] font-semibold border-r border-slate-100">
+                            {lead.offeredPrice || "-"}
+                          </td>
+                          <td className="px-3 py-2 font-mono text-[#2A7146] font-bold border-r border-slate-100">
+                            {lead.discountPercent || "-"}
                           </td>
                           <td className="px-3 py-2 font-mono text-black border-r border-slate-100">
                             {lead.followUpDate || "-"}
@@ -743,20 +762,11 @@ export default function UploadLeadsModal({
                           <td className="px-3 py-2 font-mono text-black border-r border-slate-100">
                             {lead.appointmentMonth || "-"}
                           </td>
-                          <td className="px-3 py-2 text-black border-r border-slate-100">
-                            {lead.teleconsultationSlot || "-"}
+                          <td className="px-3 py-2 font-mono text-black border-r border-slate-100">
+                            {lead.sampleCollectionDate || "-"}
                           </td>
-                          <td className="px-3 py-2 font-mono text-right text-black border-r border-slate-100">
-                            {lead.consultationCharges || "-"}
-                          </td>
-                          <td className="px-3 py-2 font-mono font-medium text-black border-r border-slate-100">
-                            {lead.surgeryDate || "-"}
-                          </td>
-                          <td className="px-3 py-2 font-mono text-right text-black border-r border-slate-100">
-                            {lead.surgeryCost || "-"}
-                          </td>
-                          <td className="px-3 py-2 font-mono text-right font-bold text-emerald-700 border-r border-slate-100">
-                            {lead.surgeryPaymentReceived || "-"}
+                          <td className="px-3 py-2 font-mono text-black border-r border-slate-100">
+                            {lead.sampleCollectionTimeSlot || "-"}
                           </td>
                           <td className="px-3 py-2 text-black max-w-md truncate" title={lead.notes}>
                             {lead.notes || "-"}

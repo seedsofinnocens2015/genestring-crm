@@ -17,7 +17,7 @@ import {
   LOCATIONS,
   LEAD_SOURCES,
   SUB_DISPOSITIONS_MAP,
-  TELECONSULTATION_SLOTS,
+  SAMPLE_COLLECTION_SLOTS,
   formatDateToDDMMMYY,
   parseDDMMMYYToISO,
   getMonthFromDate,
@@ -29,6 +29,7 @@ import {
 import { IFormField } from "@/models/FormConfig";
 import { DEFAULT_FORM_FIELDS } from "@/lib/defaultFormFields";
 import ClinicalTestSection from "@/app/components/ClinicalTestSection";
+import { fetchPincodeDetails } from "@/lib/pincodeClient";
 
 interface AddLeadModalProps {
   isOpen: boolean;
@@ -57,9 +58,10 @@ export default function AddLeadModal({
     Record<string, { disposition: string; validStatus: string }>
   >({ ...SUB_DISPOSITIONS_MAP });
 
-  // States for Location 'Other'
+  // States for Location 'Other' & Pincode Lookup
   const [selectedLocationOption, setSelectedLocationOption] = useState("");
   const [otherLocationText, setOtherLocationText] = useState("");
+  const [pincodeStatus, setPincodeStatus] = useState<"idle" | "loading" | "matched" | "not_found">("idle");
 
   const [leadTimestamp, setLeadTimestamp] = useState<string>(getFormattedTimestamp());
 
@@ -76,11 +78,18 @@ export default function AddLeadModal({
     spouseAge: "",
     location: "",
     otherCity: "",
+    patientAddress: "",
+    pincode: "",
+    city: "",
+    state: "",
+    country: "",
     profileTestName: "",
     testName: "",
     testCount: "",
     testPrice: "",
     totalTestPrice: "",
+    offeredPrice: "",
+    discountPercent: "",
     referredBy: "",
     leadSource: "",
     followUpDate: "",
@@ -89,12 +98,9 @@ export default function AddLeadModal({
     validStatus: "",
     appointmentDate: "",
     appointmentMonth: "",
-    teleconsultationSlot: "",
-    consultationCharges: "",
+    sampleCollectionDate: "",
+    sampleCollectionTimeSlot: "",
     notes: "",
-    surgeryPaymentReceived: "",
-    surgeryCost: "",
-    surgeryDate: "",
   });
 
   const [formData, setFormData] = useState(getInitialFormData());
@@ -117,6 +123,7 @@ export default function AddLeadModal({
 
       setSelectedLocationOption("");
       setOtherLocationText("");
+      setPincodeStatus("idle");
 
       // Fresh clean reset of all fields without stale inputs
       setFormData(getInitialFormData(suggestedUniqueId || "SC-1", defaultCallerName || ""));
@@ -317,7 +324,7 @@ export default function AddLeadModal({
   // Date selection handler: converts YYYY-MM-DD to DD-MMM-YY and updates Month
   const handleDateChange = (
     e: React.ChangeEvent<HTMLInputElement>,
-    dateField: "date" | "followUpDate" | "appointmentDate" | "surgeryDate",
+    dateField: "date" | "followUpDate" | "appointmentDate" | "sampleCollectionDate",
     monthField?: "month" | "appointmentMonth"
   ) => {
     const isoVal = e.target.value;
@@ -593,10 +600,10 @@ export default function AddLeadModal({
                 />
               </div>
 
-              {/* Date Field (DD-MMM-YY) */}
+              {/* Lead Created Date Field (DD-MMM-YY) */}
               <div>
                 <label className="block text-xs font-bold text-black mb-1.5 flex items-center justify-between">
-                  <span>Date (DD-MMM-YY)</span>
+                  <span>Lead Created Date (DD-MMM-YY)</span>
                   {formData.date && (
                     <span className="text-[11px] font-mono text-[#2A7146] font-bold">
                       {formData.date}
@@ -909,10 +916,10 @@ export default function AddLeadModal({
                 )}
               </div>
 
-              {/* Spouse Name (Free text) */}
+              {/* Patient 2 / 2nd Profile (Free text) */}
               <div>
                 <label className="block text-xs font-bold text-black mb-1.5">
-                  Spouse Name (Free text)
+                  Patient 2 / 2nd Profile
                 </label>
                 <input
                   type="text"
@@ -924,10 +931,10 @@ export default function AddLeadModal({
                 />
               </div>
 
-              {/* Spouse Age (Number Field with 2 Digits) */}
+              {/* Patient 2 / 2nd Profile Age (Number Field with 2 Digits) */}
               <div>
                 <label className="block text-xs font-bold text-black mb-1.5">
-                  Spouse Age (2 Digits)
+                  Patient 2 / 2nd Profile Age (2 Digits)
                 </label>
                 <input
                   type="text"
@@ -936,6 +943,116 @@ export default function AddLeadModal({
                   value={formData.spouseAge}
                   onChange={(e) => handleAgeChange(e, "spouseAge")}
                   className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-mono font-medium"
+                />
+              </div>
+
+              {/* Patient Address */}
+              <div className="sm:col-span-2 lg:col-span-4">
+                <label className="block text-xs font-bold text-black mb-1.5">
+                  Patient Address
+                </label>
+                <textarea
+                  name="patientAddress"
+                  rows={2}
+                  value={formData.patientAddress}
+                  onChange={handleChange}
+                  placeholder="House / Flat No., Street, Area, Landmark..."
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] resize-none font-medium"
+                />
+              </div>
+
+              {/* Pincode with Pincode Master auto-fill */}
+              <div>
+                <label className="block text-xs font-bold text-black mb-1.5 flex items-center justify-between gap-2">
+                  <span>Pincode</span>
+                  {pincodeStatus === "loading" && (
+                    <span className="text-[10px] font-semibold text-gray-500">Checking...</span>
+                  )}
+                  {pincodeStatus === "matched" && (
+                    <span className="text-[10px] font-semibold text-[#2A7146]">✓ Auto-filled</span>
+                  )}
+                  {pincodeStatus === "not_found" && (
+                    <span className="text-[10px] font-semibold text-amber-600">Not in master</span>
+                  )}
+                </label>
+                <input
+                  type="text"
+                  maxLength={6}
+                  name="pincode"
+                  value={formData.pincode}
+                  onChange={async (e) => {
+                    const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
+                    setFormData((prev) => ({ ...prev, pincode: digits }));
+                    if (digits.length < 6) {
+                      setPincodeStatus("idle");
+                      return;
+                    }
+                    setPincodeStatus("loading");
+                    try {
+                      const info = await fetchPincodeDetails(digits);
+                      if (info) {
+                        setFormData((prev) => ({
+                          ...prev,
+                          pincode: digits,
+                          city: info.city || prev.city,
+                          state: info.state || prev.state,
+                          country: info.country || "India",
+                        }));
+                        setPincodeStatus("matched");
+                      } else {
+                        setPincodeStatus("not_found");
+                      }
+                    } catch {
+                      setPincodeStatus("idle");
+                    }
+                  }}
+                  placeholder="6-digit Pincode"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-mono font-medium"
+                />
+              </div>
+
+              {/* City */}
+              <div>
+                <label className="block text-xs font-bold text-black mb-1.5">
+                  City
+                </label>
+                <input
+                  type="text"
+                  name="city"
+                  value={formData.city}
+                  onChange={handleChange}
+                  placeholder="Auto from Pincode"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"
+                />
+              </div>
+
+              {/* State */}
+              <div>
+                <label className="block text-xs font-bold text-black mb-1.5">
+                  State
+                </label>
+                <input
+                  type="text"
+                  name="state"
+                  value={formData.state}
+                  onChange={handleChange}
+                  placeholder="Auto from Pincode"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"
+                />
+              </div>
+
+              {/* Country */}
+              <div>
+                <label className="block text-xs font-bold text-black mb-1.5">
+                  Country
+                </label>
+                <input
+                  type="text"
+                  name="country"
+                  value={formData.country}
+                  onChange={handleChange}
+                  placeholder="Auto from Pincode"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"
                 />
               </div>
             </div>
@@ -953,6 +1070,8 @@ export default function AddLeadModal({
               testCount={formData.testCount}
               testPrice={formData.testPrice}
               totalTestPrice={formData.totalTestPrice}
+              offeredPrice={formData.offeredPrice}
+              discountPercent={formData.discountPercent}
               profileOptions={formFields.find((f) => f.id === "profileTestName")?.options}
               labelWeight="bold"
               onUpdate={(updates) =>
@@ -1039,7 +1158,9 @@ export default function AddLeadModal({
                       ? "text-emerald-700"
                       : formData.validStatus === "Invalid"
                         ? "text-rose-700"
-                        : "text-black"
+                        : formData.validStatus === "Follow Up"
+                          ? "text-amber-700"
+                          : "text-black"
                     }`}
                 />
               </div>
@@ -1083,87 +1204,42 @@ export default function AddLeadModal({
                 />
               </div>
 
-              {/* Teleconsultation Slot (Drop Down) */}
-              <div>
-                <label className="block text-xs font-bold text-black mb-1.5">
-                  Teleconsultation Slot
-                </label>
-                <select
-                  name="teleconsultationSlot"
-                  value={formData.teleconsultationSlot}
-                  onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"
-                >
-                  <option value="">Select Teleconsultation Slot</option>
-                  {(formFields.find((f) => f.id === "teleconsultationSlot")?.options || TELECONSULTATION_SLOTS).map((slot) => (
-                    <option key={slot} value={slot}>
-                      {slot}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Consultation Charges (Free text Amount Field) */}
-              <div>
-                <label className="block text-xs font-bold text-black mb-1.5">
-                  Consultation Charges (Amount Field)
-                </label>
-                <input
-                  type="text"
-                  name="consultationCharges"
-                  value={formData.consultationCharges}
-                  onChange={handleChange}
-                  placeholder="e.g. 500"
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-mono font-medium"
-                />
-              </div>
-
-              {/* Surgery Date (Date Field DD-MMM-YY) */}
+              {/* Sample Collection Date (Date Field DD-MMM-YY) */}
               <div>
                 <label className="block text-xs font-bold text-black mb-1.5 flex items-center justify-between">
-                  <span>Surgery Date (DD-MMM-YY)</span>
-                  {formData.surgeryDate && (
+                  <span>Sample Collection Date (DD-MMM-YY)</span>
+                  {formData.sampleCollectionDate && (
                     <span className="text-[11px] font-mono text-[#2A7146] font-bold">
-                      {formData.surgeryDate}
+                      {formData.sampleCollectionDate}
                     </span>
                   )}
                 </label>
                 <input
                   type="date"
-                  value={parseDDMMMYYToISO(formData.surgeryDate)}
-                  onChange={(e) => handleDateChange(e, "surgeryDate")}
+                  value={parseDDMMMYYToISO(formData.sampleCollectionDate)}
+                  onChange={(e) => handleDateChange(e, "sampleCollectionDate")}
                   className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] [color-scheme:light]"
                 />
               </div>
 
-              {/* Surgery Cost (Free text Amount Field) */}
+              {/* Sample Collection Time Slot (Drop Down) */}
               <div>
                 <label className="block text-xs font-bold text-black mb-1.5">
-                  Surgery Cost (Amount Field)
+                  Sample Collection Time Slot
                 </label>
-                <input
-                  type="text"
-                  name="surgeryCost"
-                  value={formData.surgeryCost}
+                <select
+                  name="sampleCollectionTimeSlot"
+                  value={formData.sampleCollectionTimeSlot}
                   onChange={handleChange}
-                  placeholder="e.g. 75000"
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-mono font-medium"
-                />
-              </div>
-
-              {/* Surgery - Payment Received (Free text Amount Field) */}
-              <div>
-                <label className="block text-xs font-bold text-black mb-1.5">
-                  Surgery - Payment Received (Amount)
-                </label>
-                <input
-                  type="text"
-                  name="surgeryPaymentReceived"
-                  value={formData.surgeryPaymentReceived}
-                  onChange={handleChange}
-                  placeholder="e.g. 25000"
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-mono font-medium"
-                />
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"
+                >
+                  <option value="">Select Sample Collection Time Slot</option>
+                  {(formFields.find((f) => f.id === "sampleCollectionTimeSlot")?.options || SAMPLE_COLLECTION_SLOTS).map((slot) => (
+                    <option key={slot} value={slot}>
+                      {slot}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
             {renderDynamicSectionFields(4)}

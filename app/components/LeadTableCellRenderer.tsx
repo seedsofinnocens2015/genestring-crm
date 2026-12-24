@@ -32,6 +32,41 @@ export function renderLeadTableCell({ colId, lead }: LeadTableCellProps) {
         </td>
       );
 
+    case "patientAddress":
+      return (
+        <td key={colId} className="px-4 py-3.5 text-black truncate max-w-[200px]" title={lead.patientAddress}>
+          {lead.patientAddress || "-"}
+        </td>
+      );
+
+    case "pincode":
+      return (
+        <td key={colId} className="px-4 py-3.5 font-mono text-black">
+          {lead.pincode || "-"}
+        </td>
+      );
+
+    case "city":
+      return (
+        <td key={colId} className="px-4 py-3.5 text-black">
+          {lead.city || "-"}
+        </td>
+      );
+
+    case "state":
+      return (
+        <td key={colId} className="px-4 py-3.5 text-black">
+          {lead.state || "-"}
+        </td>
+      );
+
+    case "country":
+      return (
+        <td key={colId} className="px-4 py-3.5 text-black">
+          {lead.country || "-"}
+        </td>
+      );
+
     case "spouseName":
       return (
         <td key={colId} className="px-4 py-3.5 text-black">
@@ -136,7 +171,21 @@ export function renderLeadTableCell({ colId, lead }: LeadTableCellProps) {
     case "totalTestPrice":
       return (
         <td key={colId} className="px-4 py-3.5 font-mono font-semibold text-black">
-          {lead.totalTestPrice || "-"}
+          {lead.totalTestPrice ? `₹${lead.totalTestPrice}` : "-"}
+        </td>
+      );
+
+    case "offeredPrice":
+      return (
+        <td key={colId} className="px-4 py-3.5 font-mono font-semibold text-[#2A7146]">
+          {lead.offeredPrice ? `₹${lead.offeredPrice}` : "-"}
+        </td>
+      );
+
+    case "discountPercent":
+      return (
+        <td key={colId} className="px-4 py-3.5 font-mono font-bold text-[#2A7146]">
+          {lead.discountPercent || "-"}
         </td>
       );
 
@@ -202,10 +251,12 @@ export function renderLeadTableCell({ colId, lead }: LeadTableCellProps) {
             <span
               className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                 lead.validStatus === "Valid"
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200/20"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                   : lead.validStatus === "Invalid"
-                  ? "bg-rose-500/10 text-rose-300 border-rose-500/20"
-                  : "bg-slate-700/30 text-gray-500 border-slate-300/50"
+                  ? "bg-rose-50 text-rose-700 border-rose-200"
+                  : lead.validStatus === "Follow Up"
+                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                  : "bg-slate-100 text-gray-600 border-slate-200"
               }`}
             >
               {lead.validStatus}
@@ -227,6 +278,20 @@ export function renderLeadTableCell({ colId, lead }: LeadTableCellProps) {
       return (
         <td key={colId} className="px-4 py-3.5 font-mono text-gray-500">
           {lead.appointmentMonth || "-"}
+        </td>
+      );
+
+    case "sampleCollectionDate":
+      return (
+        <td key={colId} className="px-4 py-3.5 font-mono text-black">
+          {lead.sampleCollectionDate || "-"}
+        </td>
+      );
+
+    case "sampleCollectionTimeSlot":
+      return (
+        <td key={colId} className="px-4 py-3.5 font-mono text-black">
+          {lead.sampleCollectionTimeSlot || "-"}
         </td>
       );
 

@@ -40,6 +40,11 @@ export interface ILead extends Document {
   spouseAge?: string;
   location?: string;
   otherCity?: string;
+  patientAddress?: string;
+  pincode?: string;
+  city?: string;
+  state?: string;
+  country?: string;
   lookingForTreatment?: string;
   preConditions?: string;
   surgeryDetails?: string;
@@ -49,6 +54,8 @@ export interface ILead extends Document {
   testCount?: string;
   testPrice?: string;
   totalTestPrice?: string;
+  offeredPrice?: string;
+  discountPercent?: string;
   referredBy?: string;
   leadSource?: string;
   followUpDate?: string;
@@ -57,6 +64,8 @@ export interface ILead extends Document {
   validStatus?: string;
   appointmentDate?: string;
   appointmentMonth?: string;
+  sampleCollectionDate?: string;
+  sampleCollectionTimeSlot?: string;
   teleconsultationSlot?: string;
   consultationCharges?: string;
   notes?: string;
@@ -181,6 +190,31 @@ const LeadSchema = new Schema<ILead>(
       default: "",
       trim: true,
     },
+    patientAddress: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    pincode: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    city: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    state: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    country: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     lookingForTreatment: {
       type: String,
       default: "",
@@ -226,6 +260,16 @@ const LeadSchema = new Schema<ILead>(
       default: "",
       trim: true,
     },
+    offeredPrice: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    discountPercent: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     referredBy: {
       type: String,
       default: "",
@@ -262,6 +306,16 @@ const LeadSchema = new Schema<ILead>(
       trim: true,
     },
     appointmentMonth: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    sampleCollectionDate: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    sampleCollectionTimeSlot: {
       type: String,
       default: "",
       trim: true,
@@ -355,6 +409,8 @@ LeadSchema.index({ subDispositions: 1 });
 LeadSchema.index({ validStatus: 1 });
 LeadSchema.index({ leadSource: 1 });
 LeadSchema.index({ appointmentDate: 1 });
+LeadSchema.index({ sampleCollectionDate: 1 });
+LeadSchema.index({ pincode: 1 });
 LeadSchema.index({ surgeryDate: 1 });
 LeadSchema.index({ mobileNumber: 1 });
 LeadSchema.index({ alternateNumber: 1 });

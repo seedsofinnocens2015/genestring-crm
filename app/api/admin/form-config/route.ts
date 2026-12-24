@@ -4,7 +4,11 @@ import jwt from "jsonwebtoken";
 import { connectDB } from "@/lib/mongodb";
 import { FormConfig } from "@/models/FormConfig";
 import { DEFAULT_FORM_FIELDS } from "@/lib/defaultFormFields";
-import { SUB_DISPOSITIONS_MAP } from "@/lib/leadOptions";
+import {
+  SAMPLE_COLLECTION_SLOTS,
+  SUB_DISPOSITIONS,
+  SUB_DISPOSITIONS_MAP,
+} from "@/lib/leadOptions";
 import {
   getFormConfigServerCache,
   setFormConfigServerCache,
@@ -62,8 +66,39 @@ export async function GET() {
       });
       config = created.toObject();
     } else {
-      if (!config.subDispositionMappings || Object.keys(config.subDispositionMappings).length === 0) {
+      const currentMappings = config.subDispositionMappings as Record<string, any> | undefined;
+      const isLegacySubDispMappings =
+        !currentMappings ||
+        Object.keys(currentMappings).length === 0 ||
+        Boolean(currentMappings["Surgery confirmed"]) ||
+        Boolean(currentMappings["Teleconsultation Booked"]) ||
+        currentMappings["Ringing"]?.validStatus === "NA" ||
+        currentMappings["Appointment Cancelled"]?.disposition === "Contacted" ||
+        !currentMappings["Fresh Lead"];
+
+      if (isLegacySubDispMappings) {
         config.subDispositionMappings = { ...SUB_DISPOSITIONS_MAP };
+        if (Array.isArray(config.fields)) {
+          config.fields = config.fields.map((f: any) =>
+            f.id === "subDispositions"
+              ? {
+                  ...f,
+                  options: [...SUB_DISPOSITIONS],
+                  subDispositionMappings: { ...SUB_DISPOSITIONS_MAP },
+                }
+              : f
+          );
+        }
+        await FormConfig.updateOne(
+          { _id: config._id },
+          {
+            $set: {
+              subDispositionMappings: config.subDispositionMappings,
+              fields: config.fields,
+            },
+          }
+        );
+        invalidateFormConfigServerCache();
       }
       if (Array.isArray(config.sections)) {
         const hasOldSec3 = config.sections.some(
@@ -80,53 +115,94 @@ export async function GET() {
         }
       }
 
-      // Migrate legacy Section 3 fields to the new Clinical & Test Information fields
+      // Migrate legacy fields & sync system field schema updates
       if (Array.isArray(config.fields)) {
-        const legacySec3Ids = new Set([
+        const legacyFieldIds = new Set([
           "lookingForTreatment",
           "treatmentRequirements",
           "preConditions",
           "surgeryDetails",
+          "teleconsultationSlot",
+          "consultationCharges",
+          "surgeryDate",
+          "surgeryCost",
+          "surgeryPaymentReceived",
         ]);
-        const newSec3Defaults = DEFAULT_FORM_FIELDS.filter((f) => f.section === 3);
+        const newSystemIds = new Set([
+          "patientAddress",
+          "pincode",
+          "city",
+          "state",
+          "country",
+          "offeredPrice",
+          "discountPercent",
+          "sampleCollectionDate",
+          "sampleCollectionTimeSlot",
+        ]);
+        const renamedLabels: Record<string, string> = {
+          date: "Lead Created Date (DD-MMM-YY)",
+          spouseName: "Patient 2 / 2nd Profile",
+          spouseAge: "Patient 2 / 2nd Profile Age (2 Digits)",
+        };
         const existingIds = new Set(config.fields.map((f: any) => f.id));
-        const hasLegacy = config.fields.some((f: any) => legacySec3Ids.has(f.id));
-        const missingNew = newSec3Defaults.some((f) => !existingIds.has(f.id));
-        const profileDefault = newSec3Defaults.find((f) => f.id === "profileTestName");
+        const hasLegacy = config.fields.some((f: any) => legacyFieldIds.has(f.id));
+        const missingNew = DEFAULT_FORM_FIELDS.some((f) => !existingIds.has(f.id));
+        const profileDefault = DEFAULT_FORM_FIELDS.find((f) => f.id === "profileTestName");
+        const needsRename = config.fields.some(
+          (f: any) => renamedLabels[f.id] && f.label !== renamedLabels[f.id]
+        );
         const needsSec3TypeSync = config.fields.some(
           (f: any) =>
             (f.id === "profileTestName" &&
-              (f.type !== "select" || !Array.isArray(f.options) || f.options.length === 0)) ||
-            (f.id === "testName" && f.type !== "checkbox")
+              (f.type !== "checkbox" || !Array.isArray(f.options) || f.options.length === 0)) ||
+            (f.id === "testName" && f.type !== "checkbox") ||
+            (f.id === "sampleCollectionTimeSlot" &&
+              (!Array.isArray(f.options) ||
+                f.options.includes("06:00 AM - 07:00 AM") ||
+                !f.options.includes("20:00 - 20:30")))
         );
 
-        if (hasLegacy || missingNew || needsSec3TypeSync) {
+        if (hasLegacy || missingNew || needsRename || needsSec3TypeSync) {
           const withoutLegacy = config.fields
-            .filter((f: any) => !legacySec3Ids.has(f.id))
+            .filter((f: any) => !legacyFieldIds.has(f.id))
             .map((f: any) => {
+              let updated = renamedLabels[f.id] ? { ...f, label: renamedLabels[f.id] } : f;
               if (
-                f.id === "profileTestName" &&
-                (f.type !== "select" || !Array.isArray(f.options) || f.options.length === 0)
+                updated.id === "profileTestName" &&
+                (updated.type !== "checkbox" ||
+                  !Array.isArray(updated.options) ||
+                  updated.options.length === 0)
               ) {
-                return {
-                  ...f,
-                  type: "select",
+                updated = {
+                  ...updated,
+                  type: "checkbox",
                   options: profileDefault?.options || [],
                 };
               }
-              if (f.id === "testName" && f.type !== "checkbox") {
-                return { ...f, type: "checkbox" };
+              if (updated.id === "testName" && updated.type !== "checkbox") {
+                updated = { ...updated, type: "checkbox" };
               }
-              return f;
+              if (
+                updated.id === "sampleCollectionTimeSlot" &&
+                (!Array.isArray(updated.options) ||
+                  updated.options.includes("06:00 AM - 07:00 AM") ||
+                  !updated.options.includes("20:00 - 20:30"))
+              ) {
+                updated = { ...updated, options: [...SAMPLE_COLLECTION_SLOTS] };
+              }
+              return updated;
             });
           const remainingIds = new Set(withoutLegacy.map((f: any) => f.id));
-          const toInsert = newSec3Defaults.filter((f) => !remainingIds.has(f.id));
+          const toInsert = DEFAULT_FORM_FIELDS.filter(
+            (f) => !remainingIds.has(f.id) || (newSystemIds.has(f.id) && !remainingIds.has(f.id))
+          );
           const migratedFields = [...withoutLegacy, ...toInsert];
           config.fields = migratedFields;
           await FormConfig.updateOne(
             { _id: config._id },
             { $set: { fields: migratedFields } }
           );
+          invalidateFormConfigServerCache();
         }
       }
     }
@@ -162,11 +238,6 @@ export async function PUT(req: Request) {
         { error: "Invalid payload: fields must be an array" },
         { status: 400 }
       );
-    }
-
-    const cachedCfg = getFormConfigServerCache();
-    if (cachedCfg && Date.now() - cachedCfg.timestamp < 10 * 60 * 1000) {
-      return NextResponse.json({ config: cachedCfg.data }, { headers: { "X-Cache": "HIT" } });
     }
 
     await connectDB();
@@ -215,11 +286,6 @@ export async function POST(req: Request) {
         { error: "Access denied. Only Admin or Team Leader can reset form fields." },
         { status: 403 }
       );
-    }
-
-    const cachedCfg = getFormConfigServerCache();
-    if (cachedCfg && Date.now() - cachedCfg.timestamp < 10 * 60 * 1000) {
-      return NextResponse.json({ config: cachedCfg.data }, { headers: { "X-Cache": "HIT" } });
     }
 
     await connectDB();

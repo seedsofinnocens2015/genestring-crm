@@ -36,6 +36,7 @@ export const LEAD_SOURCES = [
 ];
 
 export const DISPOSITIONS = [
+  "Fresh Lead",
   "Converted",
   "Contacted",
   "Contact Attempt",
@@ -45,56 +46,60 @@ export const DISPOSITIONS = [
 export const VALID_STATUS_LIST = [
   "Valid",
   "Invalid",
-  "NA",
+  "Follow Up",
 ];
 
 export const SUB_DISPOSITIONS_MAP: Record<
   string,
   { disposition: string; validStatus: string }
 > = {
-  "Appointment Booked": {
-    disposition: "Converted",
-    validStatus: "Valid",
-  },
-  "Appointment Cancelled": {
-    disposition: "Contacted",
-    validStatus: "Valid",
-  },
-  "Busy": {
-    disposition: "Contact Attempt",
-    validStatus: "NA",
-  },
-  "Call Disconnected": {
-    disposition: "Contact Attempt",
-    validStatus: "NA",
-  },
-  "Callback _Hospital Visit": {
-    disposition: "Contacted",
-    validStatus: "Valid",
+  "Fresh Lead": {
+    disposition: "Fresh Lead",
+    validStatus: "Follow Up",
   },
   "Callback_Appointment": {
     disposition: "Contacted",
     validStatus: "Valid",
   },
+  "Appointment Cancelled": {
+    disposition: "Closed",
+    validStatus: "Valid",
+  },
+  "Ringing": {
+    disposition: "Contact Attempt",
+    validStatus: "Follow Up",
+  },
+  "Busy": {
+    disposition: "Contact Attempt",
+    validStatus: "Follow Up",
+  },
+  "Switched off": {
+    disposition: "Contact Attempt",
+    validStatus: "Follow Up",
+  },
   "Callback_First pitch": {
     disposition: "Contact Attempt",
-    validStatus: "NA",
+    validStatus: "Follow Up",
   },
-  "Distance issue": {
-    disposition: "Closed",
-    validStatus: "Invalid",
+  "Not reachable": {
+    disposition: "Contact Attempt",
+    validStatus: "Follow Up",
   },
-  "Duplicate Lead": {
-    disposition: "Closed",
-    validStatus: "Invalid",
-  },
-  "Financial Issue": {
-    disposition: "Closed",
-    validStatus: "Invalid",
-  },
-  "Gynec": {
-    disposition: "Contacted",
+  "Sample Collected": {
+    disposition: "Converted",
     validStatus: "Valid",
+  },
+  "Visited Centre": {
+    disposition: "Converted",
+    validStatus: "Valid",
+  },
+  "Appointment Booked": {
+    disposition: "Converted",
+    validStatus: "Valid",
+  },
+  "Lab Test - General Enquiry": {
+    disposition: "Closed",
+    validStatus: "Invalid",
   },
   "Invalid Number": {
     disposition: "Closed",
@@ -108,77 +113,41 @@ export const SUB_DISPOSITIONS_MAP: Record<
     disposition: "Closed",
     validStatus: "Invalid",
   },
-  "Marketing/Promotion Calls": {
+  "Language Barrier": {
     disposition: "Closed",
     validStatus: "Invalid",
   },
   "Not contactable Attempt done": {
     disposition: "Closed",
-    validStatus: "NA",
+    validStatus: "Invalid",
   },
   "Not Interested Competition": {
     disposition: "Closed",
     validStatus: "Invalid",
   },
-  "Not Looking for Test": {
+  "Others": {
     disposition: "Closed",
     validStatus: "Invalid",
   },
-  "Not Interested For Now": {
+  "Sample not Collected by Phlebo": {
+    disposition: "Closed",
+    validStatus: "Valid",
+  },
+  "Non Serviceable Area": {
     disposition: "Closed",
     validStatus: "Invalid",
   },
-  "Not reachable": {
-    disposition: "Contact Attempt",
-    validStatus: "NA",
-  },
-  "Registered For surgery": {
-    disposition: "Converted",
-    validStatus: "Valid",
-  },
-  "Ringing": {
-    disposition: "Contact Attempt",
-    validStatus: "NA",
-  },
-  "Surgery confirmed": {
-    disposition: "Converted",
-    validStatus: "Valid",
-  },
-  "Surgery Completed": {
-    disposition: "Converted",
-    validStatus: "Valid",
-  },
-  "Switched off": {
-    disposition: "Contact Attempt",
-    validStatus: "NA",
-  },
-  "Teleconsultation Booked": {
-    disposition: "Converted",
-    validStatus: "Valid",
-  },
-  "Teleconsultation Done": {
-    disposition: "Converted",
-    validStatus: "Valid",
-  },
-  "Test Call": {
+  "Not Looking for Tests - Clicked by Mistake": {
     disposition: "Closed",
     validStatus: "Invalid",
   },
-  "Treatment Started-SOI": {
+  "Not Looking for Tests - Medicine Enquiry": {
     disposition: "Closed",
     validStatus: "Invalid",
   },
-  "Wrong Number": {
+  "Rejected for Collection by Ops": {
     disposition: "Closed",
     validStatus: "Invalid",
-  },
-  "IVF Query": {
-    disposition: "Closed",
-    validStatus: "Invalid",
-  },
-  "Visited Centre": {
-    disposition: "Converted",
-    validStatus: "Valid",
   },
 };
 
@@ -207,6 +176,38 @@ export const TELECONSULTATION_SLOTS = [
   "06:30 PM - 07:00 PM",
   "07:00 PM - 07:30 PM",
   "07:30 PM - 08:00 PM",
+];
+
+export const SAMPLE_COLLECTION_SLOTS = [
+  "06:00 - 06:30",
+  "06:30 - 07:00",
+  "07:00 - 07:30",
+  "07:30 - 08:00",
+  "08:00 - 08:30",
+  "08:30 - 09:00",
+  "09:00 - 09:30",
+  "09:30 - 10:00",
+  "10:00 - 10:30",
+  "10:30 - 11:00",
+  "11:00 - 11:30",
+  "11:30 - 12:00",
+  "12:00 - 12:30",
+  "12:30 - 13:00",
+  "13:00 - 13:30",
+  "13:30 - 14:00",
+  "14:00 - 14:30",
+  "14:30 - 15:00",
+  "15:00 - 15:30",
+  "15:30 - 16:00",
+  "16:00 - 16:30",
+  "16:30 - 17:00",
+  "17:00 - 17:30",
+  "17:30 - 18:00",
+  "18:00 - 18:30",
+  "18:30 - 19:00",
+  "19:00 - 19:30",
+  "19:30 - 20:00",
+  "20:00 - 20:30",
 ];
 
 const MONTH_NAMES = [

@@ -28,7 +28,7 @@ import {
   LOCATIONS,
   LEAD_SOURCES,
   SUB_DISPOSITIONS_MAP,
-  TELECONSULTATION_SLOTS,
+  SAMPLE_COLLECTION_SLOTS,
   formatDateToDDMMMYY,
   parseDDMMMYYToISO,
   getMonthFromDate,
@@ -38,6 +38,7 @@ import { IFormField } from "@/models/FormConfig";
 import { DEFAULT_FORM_FIELDS } from "@/lib/defaultFormFields";
 import { getCachedLeadDetail, updateCachedLead } from "@/lib/leadsCache";
 import ClinicalTestSection from "@/app/components/ClinicalTestSection";
+import PincodeAddressFields from "@/app/components/PincodeAddressFields";
 
 export default function AgentLeadDetailPage({
   params,
@@ -88,11 +89,18 @@ export default function AgentLeadDetailPage({
     spouseAge: "",
     location: "",
     otherCity: "",
+    patientAddress: "",
+    pincode: "",
+    city: "",
+    state: "",
+    country: "",
     profileTestName: "",
     testName: "",
     testCount: "",
     testPrice: "",
     totalTestPrice: "",
+    offeredPrice: "",
+    discountPercent: "",
     referredBy: "",
     leadSource: "",
     followUpDate: "",
@@ -101,12 +109,9 @@ export default function AgentLeadDetailPage({
     validStatus: "",
     appointmentDate: "",
     appointmentMonth: "",
-    teleconsultationSlot: "",
-    consultationCharges: "",
+    sampleCollectionDate: "",
+    sampleCollectionTimeSlot: "",
     notes: "",
-    surgeryPaymentReceived: "",
-    surgeryCost: "",
-    surgeryDate: "",
   });
 
   // State for inline Other Location
@@ -162,11 +167,18 @@ export default function AgentLeadDetailPage({
       spouseAge: l.spouseAge || "",
       location: locVal,
       otherCity: otherLocVal,
+      patientAddress: l.patientAddress || "",
+      pincode: l.pincode || "",
+      city: l.city || "",
+      state: l.state || "",
+      country: l.country || "",
       profileTestName: l.profileTestName || "",
       testName: l.testName || "",
       testCount: l.testCount || "",
       testPrice: l.testPrice || "",
       totalTestPrice: l.totalTestPrice || "",
+      offeredPrice: l.offeredPrice || "",
+      discountPercent: l.discountPercent || "",
       referredBy: l.referredBy || "",
       leadSource: l.leadSource || "",
       followUpDate: l.followUpDate || l.followUpDates || "",
@@ -175,15 +187,9 @@ export default function AgentLeadDetailPage({
       validStatus: l.validStatus || "",
       appointmentDate: l.appointmentDate || "",
       appointmentMonth: l.appointmentMonth || "",
-      teleconsultationSlot:
-        l.teleconsultationSlot || l.appointmentSlot || "",
-      consultationCharges:
-        l.consultationCharges || l.teleConsultationCharges || "",
-      notes: l.notes || "",
-      surgeryPaymentReceived:
-        l.surgeryPaymentReceived || l.surgeryReceipt || "",
-      surgeryCost: l.surgeryCost || "",
-      surgeryDate: l.surgeryDate || "",
+      sampleCollectionDate: l.sampleCollectionDate || "",
+      sampleCollectionTimeSlot: l.sampleCollectionTimeSlot || "",
+      notes: "",
     });
     if (l.customFields) setCustomFieldValues(l.customFields);
     const latestNote = (l.notes || "").trim() ||
@@ -327,7 +333,7 @@ export default function AgentLeadDetailPage({
 
   const handleDateChange = (
     e: React.ChangeEvent<HTMLInputElement>,
-    dateField: "date" | "followUpDate" | "appointmentDate" | "surgeryDate",
+    dateField: "date" | "followUpDate" | "appointmentDate" | "sampleCollectionDate",
     monthField?: "month" | "appointmentMonth"
   ) => {
     const isoVal = e.target.value;
@@ -784,7 +790,7 @@ export default function AgentLeadDetailPage({
                     {/* Date Field (DD-MMM-YY) */}
                     <div>
                       <label className="block text-xs font-semibold text-black mb-1.5 flex items-center justify-between">
-                        <span>Date (DD-MMM-YY)</span>
+                        <span>Lead Created Date (DD-MMM-YY)</span>
                         <Lock className="w-3 h-3 text-gray-600" />
                       </label>
                       <input
@@ -980,10 +986,10 @@ export default function AgentLeadDetailPage({
                       )}
                     </div>
 
-                    {/* Spouse Name (Free text) */}
+                    {/* Patient 2 / 2nd Profile (Free text) */}
                     <div>
                       <label className="block text-xs font-semibold text-black mb-1.5">
-                        Spouse Name (Free text)
+                        Patient 2 / 2nd Profile
                       </label>
                       <input
                         type="text"
@@ -994,10 +1000,10 @@ export default function AgentLeadDetailPage({
                       />
                     </div>
 
-                    {/* Spouse Age (Number Field with 2 Digits) */}
+                    {/* Patient 2 / 2nd Profile Age (Number Field with 2 Digits) */}
                     <div>
                       <label className="block text-xs font-semibold text-black mb-1.5">
-                        Spouse Age (2 Digits)
+                        Patient 2 / 2nd Profile Age (2 Digits)
                       </label>
                       <input
                         type="text"
@@ -1008,6 +1014,17 @@ export default function AgentLeadDetailPage({
                         className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
                       />
                     </div>
+
+                    <PincodeAddressFields
+                      patientAddress={formData.patientAddress || ""}
+                      pincode={formData.pincode || ""}
+                      city={formData.city || ""}
+                      state={formData.state || ""}
+                      country={formData.country || ""}
+                      onUpdate={(updates) =>
+                        setFormData((prev: any) => ({ ...prev, ...updates }))
+                      }
+                    />
                   </div>
                   {renderDynamicSectionFields(2)}
                 </div>
@@ -1027,6 +1044,8 @@ export default function AgentLeadDetailPage({
                     testCount={formData.testCount}
                     testPrice={formData.testPrice}
                     totalTestPrice={formData.totalTestPrice}
+                    offeredPrice={formData.offeredPrice || ""}
+                    discountPercent={formData.discountPercent || ""}
                     profileOptions={formFields.find((f) => f.id === "profileTestName")?.options}
                     onUpdate={(updates) =>
                       setFormData((prev: any) => ({
@@ -1119,8 +1138,10 @@ export default function AgentLeadDetailPage({
                         className={`w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold cursor-not-allowed ${formData.validStatus === "Valid"
                             ? "text-emerald-700"
                             : formData.validStatus === "Invalid"
-                              ? "text-rose-400"
-                              : "text-gray-500"
+                              ? "text-rose-600"
+                              : formData.validStatus === "Follow Up"
+                                ? "text-amber-700"
+                                : "text-gray-500"
                           }`}
                       />
                     </div>
@@ -1163,84 +1184,42 @@ export default function AgentLeadDetailPage({
                       />
                     </div>
 
-                    {/* Teleconsultation Slot (Drop Down) */}
-                    <div>
-                      <label className="block text-xs font-semibold text-black mb-1.5">
-                        Teleconsultation Slot (Drop Down)
-                      </label>
-                      <select
-                        name="teleconsultationSlot"
-                        value={formData.teleconsultationSlot}
-                        onChange={handleChange}
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                      >
-                        <option value="">Select Slot</option>
-                        {((formFields.find(f => f.id === "teleconsultationSlot")?.options) || TELECONSULTATION_SLOTS).map((slot) => (
-                          <option key={slot} value={slot}>
-                            {slot}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* Consultation Charges (Free text Amount Field) */}
-                    <div>
-                      <label className="block text-xs font-semibold text-black mb-1.5">
-                        Consultation Charges (Amount Field)
-                      </label>
-                      <input
-                        type="text"
-                        name="consultationCharges"
-                        value={formData.consultationCharges}
-                        onChange={handleChange}
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                      />
-                    </div>
-
-                    {/* Surgery Date (Date Field DD-MMM-YY) */}
+                    {/* Sample Collection Date (Date Field DD-MMM-YY) */}
                     <div>
                       <label className="block text-xs font-semibold text-black mb-1.5 flex items-center justify-between">
-                        <span>Surgery Date (DD-MMM-YY)</span>
-                        {formData.surgeryDate && (
+                        <span>Sample Collection Date (DD-MMM-YY)</span>
+                        {formData.sampleCollectionDate && (
                           <span className="text-[11px] font-mono text-[#2A7146]">
-                            {formData.surgeryDate}
+                            {formData.sampleCollectionDate}
                           </span>
                         )}
                       </label>
                       <input
                         type="date"
-                        value={parseDDMMMYYToISO(formData.surgeryDate)}
-                        onChange={(e) => handleDateChange(e, "surgeryDate")}
+                        value={parseDDMMMYYToISO(formData.sampleCollectionDate)}
+                        onChange={(e) => handleDateChange(e, "sampleCollectionDate")}
                         className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] [color-scheme:light]"
                       />
                     </div>
 
-                    {/* Surgery Cost (Free text Amount Field) */}
+                    {/* Sample Collection Time Slot (Drop Down) */}
                     <div>
                       <label className="block text-xs font-semibold text-black mb-1.5">
-                        Surgery Cost (Amount Field)
+                        Sample Collection Time Slot (Drop Down)
                       </label>
-                      <input
-                        type="text"
-                        name="surgeryCost"
-                        value={formData.surgeryCost}
+                      <select
+                        name="sampleCollectionTimeSlot"
+                        value={formData.sampleCollectionTimeSlot}
                         onChange={handleChange}
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                      />
-                    </div>
-
-                    {/* Surgery - Payment Received (Free text Amount Field) */}
-                    <div>
-                      <label className="block text-xs font-semibold text-black mb-1.5">
-                        Surgery - Payment Received (Amount)
-                      </label>
-                      <input
-                        type="text"
-                        name="surgeryPaymentReceived"
-                        value={formData.surgeryPaymentReceived}
-                        onChange={handleChange}
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
-                      />
+                        className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146]"
+                      >
+                        <option value="">Select Slot</option>
+                        {((formFields.find(f => f.id === "sampleCollectionTimeSlot")?.options) || SAMPLE_COLLECTION_SLOTS).map((slot) => (
+                          <option key={slot} value={slot}>
+                            {slot}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                   {renderDynamicSectionFields(4)}
