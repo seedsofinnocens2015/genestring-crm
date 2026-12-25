@@ -351,6 +351,7 @@ export default function AdminMemberDetailPage({
         "Location": lead.location || lead.otherCity || "-",
         "Pincode": lead.pincode || "-",
         "City": lead.city || "-",
+        "District": lead.district || "-",
         "State": lead.state || "-",
         "Profile Test Name": lead.profileTestName || "-",
         "Total Test Price": lead.totalTestPrice || "-",

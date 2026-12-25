@@ -162,6 +162,7 @@ const TABLE_COLUMNS: ColumnConfig[] = [
   { id: "patientAddress", label: "Patient Address" },
   { id: "pincode", label: "Pincode" },
   { id: "city", label: "City" },
+  { id: "district", label: "District" },
   { id: "state", label: "State" },
   { id: "country", label: "Country" },
   { id: "date", label: "Lead Created Date" },
@@ -578,6 +579,7 @@ export default function AdminLeadsPage() {
     { key: "patientAddress", label: "Patient Address" },
     { key: "pincode", label: "Pincode" },
     { key: "city", label: "City" },
+    { key: "district", label: "District" },
     { key: "state", label: "State" },
     { key: "country", label: "Country" },
     { key: "leadSource", label: "Lead Source" },
@@ -788,6 +790,7 @@ export default function AdminLeadsPage() {
       if (visibleColumns.patientAddress) row["Patient Address"] = lead.patientAddress || "-";
       if (visibleColumns.pincode) row["Pincode"] = lead.pincode || "-";
       if (visibleColumns.city) row["City"] = lead.city || "-";
+      if (visibleColumns.district) row["District"] = lead.district || "-";
       if (visibleColumns.state) row["State"] = lead.state || "-";
       if (visibleColumns.country) row["Country"] = lead.country || "-";
       if (visibleColumns.date) row["Lead Created Date"] = lead.date || lead.dateOfLead || "-";

@@ -203,6 +203,7 @@ export async function PUT(
       patientAddress: "Patient Address",
       pincode: "Pincode",
       city: "City",
+      district: "District",
       state: "State",
       country: "Country",
       lookingForTreatment: "Looking for Test",

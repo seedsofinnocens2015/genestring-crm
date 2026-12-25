@@ -132,6 +132,7 @@ export async function GET() {
           "patientAddress",
           "pincode",
           "city",
+          "district",
           "state",
           "country",
           "offeredPrice",

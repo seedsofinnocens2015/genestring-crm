@@ -43,6 +43,7 @@ export interface ILead extends Document {
   patientAddress?: string;
   pincode?: string;
   city?: string;
+  district?: string;
   state?: string;
   country?: string;
   lookingForTreatment?: string;
@@ -201,6 +202,11 @@ const LeadSchema = new Schema<ILead>(
       trim: true,
     },
     city: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    district: {
       type: String,
       default: "",
       trim: true,

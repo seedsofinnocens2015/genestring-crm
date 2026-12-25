@@ -97,18 +97,7 @@ export function isFullProfileSelected(
   selectedNames: string[],
   activeProfileInput?: string | string[]
 ): boolean {
-  const profileNames = Array.isArray(activeProfileInput)
-    ? activeProfileInput
-    : parseSelectedProfileNames(activeProfileInput);
-  const realProfiles = profileNames.filter(
-    (n) => n && n !== INDIVIDUAL_PROFILE_OPTION && Boolean(PROFILE_MAP[n])
-  );
-  if (realProfiles.length === 0) return false;
-  const selectedSet = new Set(selectedNames);
-  return realProfiles.every((name) => {
-    const pkg = PROFILE_MAP[name];
-    return pkg && pkg.tests.length > 0 && pkg.tests.every((t) => selectedSet.has(t.name));
-  });
+  return calculateSelectedTestsSummary(selectedNames, activeProfileInput).isFullProfile;
 }
 
 export function calculateDiscountPercent(
@@ -130,6 +119,13 @@ export function calculateDiscountPercent(
   return `${Number(clamped.toFixed(2))}%`;
 }
 
+function getTestItemInfo(
+  name: string,
+  activeProfileTestsByName: Map<string, TestItem>
+): TestItem | undefined {
+  return activeProfileTestsByName.get(name) || individualMap.get(name);
+}
+
 export function calculateSelectedTestsSummary(
   selectedNames: string[],
   activeProfileInput?: string | string[]
@@ -144,49 +140,69 @@ export function calculateSelectedTestsSummary(
     ? activeProfileInput
     : parseSelectedProfileNames(activeProfileInput);
 
-  const selectedSet = new Set(selectedNames);
+  const realProfileNames = profileNames.filter(
+    (p) => p && p !== INDIVIDUAL_PROFILE_OPTION && Boolean(PROFILE_MAP[p])
+  );
+
+  // Build multiset counts of selected tests so duplicate tests across multiple profiles count individually
+  const remainingCounts = new Map<string, number>();
+  for (const rawName of selectedNames) {
+    const name = rawName.trim();
+    if (!name) continue;
+    remainingCounts.set(name, (remainingCounts.get(name) || 0) + 1);
+  }
+
   const fullPackages: ProfilePackage[] = [];
-  const coveredByFullProfile = new Set<string>();
   const activeProfileTestsByName = new Map<string, TestItem>();
 
-  for (const pName of profileNames) {
-    if (!pName || pName === INDIVIDUAL_PROFILE_OPTION) continue;
+  for (const pName of realProfileNames) {
     const pkg = PROFILE_MAP[pName];
     if (!pkg || pkg.tests.length === 0) continue;
 
+    const pkgNeeded = new Map<string, number>();
     for (const t of pkg.tests) {
       if (!activeProfileTestsByName.has(t.name)) {
         activeProfileTestsByName.set(t.name, t);
       }
+      pkgNeeded.set(t.name, (pkgNeeded.get(t.name) || 0) + 1);
     }
 
-    if (pkg.tests.every((t) => selectedSet.has(t.name))) {
+    let canSatisfyFull = true;
+    for (const [tName, reqQty] of pkgNeeded.entries()) {
+      if ((remainingCounts.get(tName) || 0) < reqQty) {
+        canSatisfyFull = false;
+        break;
+      }
+    }
+
+    if (canSatisfyFull) {
       fullPackages.push(pkg);
-      for (const t of pkg.tests) {
-        coveredByFullProfile.add(t.name);
+      for (const [tName, reqQty] of pkgNeeded.entries()) {
+        remainingCounts.set(tName, (remainingCounts.get(tName) || 0) - reqQty);
       }
     }
   }
 
   const isFullProfile =
-    profileNames.some((p) => p && p !== INDIVIDUAL_PROFILE_OPTION && Boolean(PROFILE_MAP[p])) &&
-    fullPackages.length ===
-      profileNames.filter((p) => p && p !== INDIVIDUAL_PROFILE_OPTION && Boolean(PROFILE_MAP[p])).length;
+    realProfileNames.length > 0 && fullPackages.length === realProfileNames.length;
 
   let totalCount = 0;
   let originalPrice = 0;
-  let extraTestsPrice = 0;
 
-  for (const name of selectedNames) {
-    const pkgItem = activeProfileTestsByName.get(name);
-    const item = pkgItem || individualMap.get(name);
+  for (const rawName of selectedNames) {
+    const item = getTestItemInfo(rawName.trim(), activeProfileTestsByName);
     if (item) {
       totalCount += Number(item.count) || 0;
-      const itemPrice = Number(item.price) || 0;
-      originalPrice += itemPrice;
-      if (!coveredByFullProfile.has(name)) {
-        extraTestsPrice += itemPrice;
-      }
+      originalPrice += Number(item.price) || 0;
+    }
+  }
+
+  let extraTestsPrice = 0;
+  for (const [tName, remQty] of remainingCounts.entries()) {
+    if (remQty <= 0) continue;
+    const item = getTestItemInfo(tName, activeProfileTestsByName);
+    if (item) {
+      extraTestsPrice += (Number(item.price) || 0) * remQty;
     }
   }
 

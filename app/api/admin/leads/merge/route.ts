@@ -161,6 +161,7 @@ export async function POST(req: Request) {
         "patientAddress",
         "pincode",
         "city",
+        "district",
         "state",
         "country",
         "leadSource",

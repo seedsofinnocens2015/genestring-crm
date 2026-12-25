@@ -81,6 +81,7 @@ export default function LeadDetailPage({
     patientAddress: "",
     pincode: "",
     city: "",
+    district: "",
     state: "",
     country: "",
     profileTestName: "",
@@ -159,6 +160,7 @@ export default function LeadDetailPage({
       patientAddress: l.patientAddress || "",
       pincode: l.pincode || "",
       city: l.city || "",
+      district: l.district || "",
       state: l.state || "",
       country: l.country || "",
       profileTestName: l.profileTestName || "",
@@ -899,6 +901,7 @@ export default function LeadDetailPage({
                       patientAddress={formData.patientAddress || ""}
                       pincode={formData.pincode || ""}
                       city={formData.city || ""}
+                      district={formData.district || ""}
                       state={formData.state || ""}
                       country={formData.country || ""}
                       onUpdate={(updates) =>

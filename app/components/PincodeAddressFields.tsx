@@ -7,12 +7,14 @@ interface PincodeAddressFieldsProps {
   patientAddress: string;
   pincode: string;
   city: string;
+  district?: string;
   state: string;
   country: string;
   onUpdate: (updates: {
     patientAddress?: string;
     pincode?: string;
     city?: string;
+    district?: string;
     state?: string;
     country?: string;
   }) => void;
@@ -24,6 +26,7 @@ export default function PincodeAddressFields({
   patientAddress,
   pincode,
   city,
+  district = "",
   state,
   country,
   onUpdate,
@@ -54,6 +57,7 @@ export default function PincodeAddressFields({
         onUpdate({
           pincode: digits,
           city: info.city || city,
+          district: info.district || district,
           state: info.state || state,
           country: info.country || "India",
         });
@@ -128,6 +132,25 @@ export default function PincodeAddressFields({
           readOnly={readOnly}
           disabled={readOnly}
           onChange={(e) => onUpdate({ city: e.target.value })}
+          placeholder="Auto from Pincode"
+          className={`w-full px-3.5 py-2.5 border rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] ${
+            readOnly
+              ? "bg-slate-50 border-slate-200 cursor-default"
+              : "bg-white border-slate-300"
+          }`}
+        />
+      </div>
+
+      {/* District */}
+      <div>
+        <label className={labelClass}>District</label>
+        <input
+          type="text"
+          name="district"
+          value={district}
+          readOnly={readOnly}
+          disabled={readOnly}
+          onChange={(e) => onUpdate({ district: e.target.value })}
           placeholder="Auto from Pincode"
           className={`w-full px-3.5 py-2.5 border rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] ${
             readOnly

@@ -145,6 +145,7 @@ const TABLE_COLUMNS: ColumnConfig[] = [
   { id: "patientAddress", label: "Patient Address" },
   { id: "pincode", label: "Pincode" },
   { id: "city", label: "City" },
+  { id: "district", label: "District" },
   { id: "state", label: "State" },
   { id: "country", label: "Country" },
   { id: "date", label: "Lead Created Date" },

@@ -244,6 +244,7 @@ export async function POST(req: Request) {
         patientAddress: String(item.patientAddress || "").trim(),
         pincode: String(item.pincode || "").trim(),
         city: String(item.city || "").trim(),
+        district: String(item.district || "").trim(),
         state: String(item.state || "").trim(),
         country: String(item.country || "").trim(),
         lookingForTreatment: String(

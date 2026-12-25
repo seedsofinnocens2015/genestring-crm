@@ -81,6 +81,7 @@ export default function AddLeadModal({
     patientAddress: "",
     pincode: "",
     city: "",
+    district: "",
     state: "",
     country: "",
     profileTestName: "",
@@ -995,6 +996,7 @@ export default function AddLeadModal({
                           ...prev,
                           pincode: digits,
                           city: info.city || prev.city,
+                          district: info.district || prev.district,
                           state: info.state || prev.state,
                           country: info.country || "India",
                         }));
@@ -1020,6 +1022,21 @@ export default function AddLeadModal({
                   type="text"
                   name="city"
                   value={formData.city}
+                  onChange={handleChange}
+                  placeholder="Auto from Pincode"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"
+                />
+              </div>
+
+              {/* District */}
+              <div>
+                <label className="block text-xs font-bold text-black mb-1.5">
+                  District
+                </label>
+                <input
+                  type="text"
+                  name="district"
+                  value={formData.district}
                   onChange={handleChange}
                   placeholder="Auto from Pincode"
                   className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"

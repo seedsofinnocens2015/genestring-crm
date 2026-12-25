@@ -35,6 +35,7 @@ const ALLOWED_UPDATE_FIELDS = new Set([
   "patientAddress",
   "pincode",
   "city",
+  "district",
   "state",
   "country",
   "profileTestName",

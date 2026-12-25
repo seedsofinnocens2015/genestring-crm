@@ -53,6 +53,13 @@ export function renderLeadTableCell({ colId, lead }: LeadTableCellProps) {
         </td>
       );
 
+    case "district":
+      return (
+        <td key={colId} className="px-4 py-3.5 text-black">
+          {lead.district || "-"}
+        </td>
+      );
+
     case "state":
       return (
         <td key={colId} className="px-4 py-3.5 text-black">

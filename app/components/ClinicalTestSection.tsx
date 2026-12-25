@@ -69,7 +69,20 @@ export default function ClinicalTestSection({
     [testName]
   );
 
+  const selectedCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const n of selectedNames) {
+      map.set(n, (map.get(n) || 0) + 1);
+    }
+    return map;
+  }, [selectedNames]);
+
   const selectedSet = useMemo(() => new Set(selectedNames), [selectedNames]);
+
+  interface VisibleTestRow extends TestItem {
+    profileName?: string;
+    occurrenceIndex: number;
+  }
 
   const activeRealProfiles = useMemo(
     () =>
@@ -114,60 +127,88 @@ export default function ClinicalTestSection({
     return ordered.filter((opt) => opt.toLowerCase().includes(q));
   }, [allProfileOptions, profileSearchQuery, selectedProfileSet]);
 
-  // Build visible test checkbox items
-  const visibleTests = useMemo<TestItem[]>(() => {
+  // Build visible test checkbox items (preserving duplicate tests across multiple selected profiles)
+  const visibleTests = useMemo<VisibleTestRow[]>(() => {
     const q = searchQuery.trim().toLowerCase();
     const individualByName = new Map<string, TestItem>(
       INDIVIDUAL_TESTS.map((t) => [t.name, t])
     );
 
     if (activeRealProfiles.length > 0) {
-      const pkgTestMap = new Map<string, TestItem>();
+      const seenPerTest = new Map<string, number>();
+      const profileRows: VisibleTestRow[] = [];
+
       for (const pkg of activeRealProfiles) {
         for (const t of pkg.tests) {
-          if (!pkgTestMap.has(t.name)) pkgTestMap.set(t.name, t);
+          const occ = seenPerTest.get(t.name) || 0;
+          seenPerTest.set(t.name, occ + 1);
+          profileRows.push({
+            ...t,
+            profileName: pkg.name,
+            occurrenceIndex: occ,
+          });
         }
       }
 
-      const pkgTests = Array.from(pkgTestMap.values());
-      const extraSelected: TestItem[] = selectedNames
-        .filter((n) => !pkgTestMap.has(n))
-        .map((n) => individualByName.get(n) || { name: n, count: 1, price: 0 });
+      // Any extra selected occurrences beyond what the active profiles contain
+      const extraRows: VisibleTestRow[] = [];
+      for (const [name, totalSelected] of selectedCounts.entries()) {
+        const inProfilesCount = seenPerTest.get(name) || 0;
+        if (totalSelected > inProfilesCount) {
+          const base = individualByName.get(name) || { name, count: 1, price: 0 };
+          for (let occ = inProfilesCount; occ < totalSelected; occ++) {
+            extraRows.push({
+              ...base,
+              occurrenceIndex: occ,
+            });
+          }
+        }
+      }
 
-      const baseList = [...pkgTests, ...extraSelected];
+      const baseList = [...profileRows, ...extraRows];
 
       if (!q) return baseList;
 
-      const matchingPkg = baseList.filter((t) =>
-        t.name.toLowerCase().includes(q)
+      const matchingPkg = baseList.filter(
+        (t) =>
+          t.name.toLowerCase().includes(q) ||
+          (t.profileName && t.profileName.toLowerCase().includes(q))
       );
       const baseNames = new Set(baseList.map((t) => t.name));
-      const matchingOthers = INDIVIDUAL_TESTS.filter(
+      const matchingOthers: VisibleTestRow[] = INDIVIDUAL_TESTS.filter(
         (t) => !baseNames.has(t.name) && t.name.toLowerCase().includes(q)
-      );
+      ).map((t) => ({ ...t, occurrenceIndex: 0 }));
 
       return [...matchingPkg, ...matchingOthers];
     }
 
     // Individual / Custom mode (or no profile selected yet)
-    const checkedItems: TestItem[] = selectedNames.map(
-      (n) => individualByName.get(n) || { name: n, count: 1, price: 0 }
-    );
+    const seenCustom = new Map<string, number>();
+    const checkedItems: VisibleTestRow[] = selectedNames.map((n) => {
+      const occ = seenCustom.get(n) || 0;
+      seenCustom.set(n, occ + 1);
+      return {
+        ...(individualByName.get(n) || { name: n, count: 1, price: 0 }),
+        occurrenceIndex: occ,
+      };
+    });
 
     if (!q) {
-      const remaining = INDIVIDUAL_TESTS.filter((t) => !selectedSet.has(t.name));
+      const remaining: VisibleTestRow[] = INDIVIDUAL_TESTS.filter(
+        (t) => !selectedSet.has(t.name)
+      ).map((t) => ({ ...t, occurrenceIndex: 0 }));
       return [...checkedItems, ...remaining];
     }
 
     const matchingChecked = checkedItems.filter((t) =>
       t.name.toLowerCase().includes(q)
     );
-    const matchingUnchecked = INDIVIDUAL_TESTS.filter(
+    const matchingUnchecked: VisibleTestRow[] = INDIVIDUAL_TESTS.filter(
       (t) => !selectedSet.has(t.name) && t.name.toLowerCase().includes(q)
-    );
+    ).map((t) => ({ ...t, occurrenceIndex: 0 }));
 
     return [...matchingChecked, ...matchingUnchecked];
-  }, [activeRealProfiles, searchQuery, selectedNames, selectedSet]);
+  }, [activeRealProfiles, searchQuery, selectedCounts, selectedNames, selectedSet]);
 
   const applySelectedTests = (
     nextNames: string[],
@@ -225,24 +266,28 @@ export default function ClinicalTestSection({
       const nextProfiles = withoutIndividual.filter((p) => p !== profileName);
       const removedPkg = PROFILE_MAP[profileName];
 
-      // Keep tests belonging to remaining checked profiles or custom tests outside removed profile
-      const remainingProfileTests = new Set<string>();
-      for (const rem of nextProfiles) {
-        PROFILE_MAP[rem]?.tests.forEach((t) => remainingProfileTests.add(t.name));
+      // Remove one occurrence per test in the unchecked profile while preserving
+      // common tests belonging to other checked profiles or extra custom tests.
+      const toRemoveCounts = new Map<string, number>();
+      for (const t of removedPkg?.tests || []) {
+        toRemoveCounts.set(t.name, (toRemoveCounts.get(t.name) || 0) + 1);
       }
-      const removedOnlySet = new Set(
-        (removedPkg?.tests || [])
-          .map((t) => t.name)
-          .filter((n) => !remainingProfileTests.has(n))
-      );
 
-      const nextNames = selectedNames.filter((n) => !removedOnlySet.has(n));
+      const nextNames: string[] = [];
+      for (const n of selectedNames) {
+        const rem = toRemoveCounts.get(n) || 0;
+        if (rem > 0) {
+          toRemoveCounts.set(n, rem - 1);
+        } else {
+          nextNames.push(n);
+        }
+      }
       applySelectedTests(nextNames, nextProfiles);
     } else {
       const nextProfiles = [...withoutIndividual, profileName];
       const pkg = PROFILE_MAP[profileName];
       const pkgTestNames = pkg ? pkg.tests.map((t) => t.name) : [];
-      const mergedNames = Array.from(new Set([...selectedNames, ...pkgTestNames]));
+      const mergedNames = [...selectedNames, ...pkgTestNames];
       applySelectedTests(mergedNames, nextProfiles);
     }
   };
@@ -259,21 +304,50 @@ export default function ClinicalTestSection({
     });
   };
 
-  const handleToggleTest = (name: string) => {
+  const handleToggleTestOccurrence = (name: string, shouldCheck: boolean) => {
     if (readOnly) return;
-    const nextNames = selectedSet.has(name)
-      ? selectedNames.filter((n) => n !== name)
-      : [...selectedNames, name];
+    if (shouldCheck) {
+      applySelectedTests([...selectedNames, name]);
+    } else {
+      const lastIdx = selectedNames.lastIndexOf(name);
+      if (lastIdx === -1) return;
+      const nextNames = selectedNames.filter((_, i) => i !== lastIdx);
+      applySelectedTests(nextNames);
+    }
+  };
+
+  const handleRemoveChipAtIndex = (indexToRemove: number) => {
+    if (readOnly) return;
+    const nextNames = selectedNames.filter((_, i) => i !== indexToRemove);
     applySelectedTests(nextNames);
   };
 
   const handleSelectAllProfileTests = () => {
     if (readOnly || activeRealProfiles.length === 0) return;
-    const pkgTestNames = activeRealProfiles.flatMap((p) =>
-      p.tests.map((t) => t.name)
-    );
-    const merged = Array.from(new Set([...pkgTestNames, ...selectedNames]));
-    applySelectedTests(merged);
+    const requiredPerTest = new Map<string, number>();
+    const orderedProfileTests: string[] = [];
+    for (const p of activeRealProfiles) {
+      for (const t of p.tests) {
+        requiredPerTest.set(t.name, (requiredPerTest.get(t.name) || 0) + 1);
+        orderedProfileTests.push(t.name);
+      }
+    }
+
+    // Preserve extra occurrences beyond required profile tests, while filling any missing ones
+    const currentCounts = new Map<string, number>();
+    for (const n of selectedNames) {
+      currentCounts.set(n, (currentCounts.get(n) || 0) + 1);
+    }
+
+    const extraCustom: string[] = [];
+    for (const [n, qty] of currentCounts.entries()) {
+      const req = requiredPerTest.get(n) || 0;
+      for (let k = req; k < qty; k++) {
+        extraCustom.push(n);
+      }
+    }
+
+    applySelectedTests([...orderedProfileTests, ...extraCustom]);
   };
 
   const handleClearTests = () => {
@@ -519,11 +593,12 @@ export default function ClinicalTestSection({
                   No matching tests found.
                 </div>
               ) : (
-                visibleTests.map((item) => {
-                  const isChecked = selectedSet.has(item.name);
+                visibleTests.map((item, idx) => {
+                  const currentQty = selectedCounts.get(item.name) || 0;
+                  const isChecked = item.occurrenceIndex < currentQty;
                   return (
                     <label
-                      key={item.name}
+                      key={`${item.profileName || "custom"}__${item.name}__${item.occurrenceIndex}__${idx}`}
                       className={`flex items-center justify-between gap-3 px-3 py-2 text-xs transition-colors ${
                         readOnly
                           ? "cursor-default"
@@ -535,18 +610,28 @@ export default function ClinicalTestSection({
                           type="checkbox"
                           checked={isChecked}
                           disabled={readOnly}
-                          onChange={() => handleToggleTest(item.name)}
+                          onChange={() => handleToggleTestOccurrence(item.name, !isChecked)}
                           className="w-4 h-4 rounded border-slate-300 text-[#2A7146] focus:ring-[#2A7146] shrink-0"
                         />
-                        <span
-                          className={`truncate ${
-                            isChecked
-                              ? "font-semibold text-black"
-                              : "text-gray-800"
-                          }`}
-                          title={item.name}
-                        >
-                          {item.name}
+                        <span className="min-w-0 flex items-center gap-1.5">
+                          <span
+                            className={`truncate ${
+                              isChecked
+                                ? "font-semibold text-black"
+                                : "text-gray-800"
+                            }`}
+                            title={item.name}
+                          >
+                            {item.name}
+                          </span>
+                          {item.profileName && activeRealProfiles.length > 1 && (
+                            <span
+                              className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 truncate max-w-[130px] shrink-0"
+                              title={item.profileName}
+                            >
+                              {item.profileName}
+                            </span>
+                          )}
                         </span>
                       </span>
                       <span className="flex items-center gap-2 shrink-0 text-[11px] font-mono text-gray-600">
@@ -586,9 +671,9 @@ export default function ClinicalTestSection({
                 )}
               </div>
               <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-                {selectedNames.map((name) => (
+                {selectedNames.map((name, idx) => (
                   <span
-                    key={name}
+                    key={`${name}__${idx}`}
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] text-black font-medium"
                   >
                     <span className="truncate max-w-[220px]" title={name}>
@@ -597,7 +682,7 @@ export default function ClinicalTestSection({
                     {!readOnly && (
                       <button
                         type="button"
-                        onClick={() => handleToggleTest(name)}
+                        onClick={() => handleRemoveChipAtIndex(idx)}
                         className="text-gray-400 hover:text-rose-600 cursor-pointer"
                         aria-label={`Remove ${name}`}
                       >

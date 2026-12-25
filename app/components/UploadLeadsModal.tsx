@@ -291,6 +291,7 @@ export default function UploadLeadsModal({
         const addr = getVal("Patient Address", "Address", "patientAddress");
         const pin = getVal("Pincode", "Pin Code", "pincode", "Postal Code");
         const pCity = getVal("City", "CityName", "city");
+        const pDistrict = getVal("District", "DistrictName", "district");
         const pState = getVal("State", "StateName", "state");
         const pCountry = getVal("Country", "country");
         const caller = getVal("Caller Name", "callerName", "Caller", "Agent");
@@ -359,6 +360,7 @@ export default function UploadLeadsModal({
           patientAddress: addr,
           pincode: pin,
           city: pCity,
+          district: pDistrict,
           state: pState,
           country: pCountry || (pin ? "India" : ""),
           callerName: caller,
@@ -430,6 +432,7 @@ export default function UploadLeadsModal({
         "Patient Address": "B-12 Sector 15, Noida",
         "Pincode": "201301",
         "City": "Noida",
+        "District": "Gautam Buddha Nagar",
         "State": "Uttar Pradesh",
         "Country": "India",
         "Alternate #": "9123456789",
@@ -623,7 +626,7 @@ export default function UploadLeadsModal({
                   <div className="flex items-center gap-2">
                     <span>Preview All Detected Leads ({parsedLeads.length} Total):</span>
                     <span className="text-[11px] font-normal text-gray-500">
-                      (Showing all 28 fields)
+                      (Showing all 29 fields)
                     </span>
                   </div>
                   <span className="text-[11px] text-[#2A7146] font-semibold">
@@ -643,6 +646,7 @@ export default function UploadLeadsModal({
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Patient Address</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Pincode</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">City</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">District</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">State</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Country</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Lead Created Date</th>
@@ -698,6 +702,9 @@ export default function UploadLeadsModal({
                           </td>
                           <td className="px-3 py-2 text-black border-r border-slate-100">
                             {lead.city || "-"}
+                          </td>
+                          <td className="px-3 py-2 text-black border-r border-slate-100">
+                            {lead.district || "-"}
                           </td>
                           <td className="px-3 py-2 text-black border-r border-slate-100">
                             {lead.state || "-"}
