@@ -1239,10 +1239,10 @@ export default function AddLeadModal({
                 />
               </div>
 
-              {/* Sample Collection Time Slot (Drop Down) */}
+              {/* Appointment Booking Slot (Drop Down) */}
               <div>
                 <label className="block text-xs font-bold text-black mb-1.5">
-                  Sample Collection Time Slot
+                  Appointment Booking Slot
                 </label>
                 <select
                   name="sampleCollectionTimeSlot"
@@ -1250,7 +1250,7 @@ export default function AddLeadModal({
                   onChange={handleChange}
                   className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-black text-xs focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] font-medium"
                 >
-                  <option value="">Select Sample Collection Time Slot</option>
+                  <option value="">Select Appointment Booking Slot</option>
                   {(formFields.find((f) => f.id === "sampleCollectionTimeSlot")?.options || SAMPLE_COLLECTION_SLOTS).map((slot) => (
                     <option key={slot} value={slot}>
                       {slot}

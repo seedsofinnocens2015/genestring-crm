@@ -362,7 +362,7 @@ export default function AdminMemberDetailPage({
         "Valid Status": lead.validStatus || "-",
         "Appointment Date": lead.appointmentDate || "-",
         "Sample Collection Date": lead.sampleCollectionDate || "-",
-        "Sample Collection Time Slot": lead.sampleCollectionTimeSlot || "-",
+        "Appointment Booking Slot": lead.sampleCollectionTimeSlot || "-",
         "Lead Source": lead.leadSource || "-",
       }));
 

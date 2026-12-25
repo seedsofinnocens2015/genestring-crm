@@ -1088,10 +1088,10 @@ export default function TeamLeaderLeadDetailPage({
                       />
                     </div>
 
-                    {/* Sample Collection Time Slot (Drop Down) */}
+                    {/* Appointment Booking Slot (Drop Down) */}
                     <div>
                       <label className="block text-xs font-semibold text-black mb-1.5">
-                        Sample Collection Time Slot (Drop Down)
+                        Appointment Booking Slot (Drop Down)
                       </label>
                       <select
                         name="sampleCollectionTimeSlot"

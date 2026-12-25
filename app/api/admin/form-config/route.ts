@@ -144,6 +144,7 @@ export async function GET() {
           date: "Lead Created Date (DD-MMM-YY)",
           spouseName: "Patient 2 / 2nd Profile",
           spouseAge: "Patient 2 / 2nd Profile Age (2 Digits)",
+          sampleCollectionTimeSlot: "Appointment Booking Slot (Drop Down)",
         };
         const existingIds = new Set(config.fields.map((f: any) => f.id));
         const hasLegacy = config.fields.some((f: any) => legacyFieldIds.has(f.id));
@@ -157,6 +158,7 @@ export async function GET() {
             (f.id === "profileTestName" &&
               (f.type !== "checkbox" || !Array.isArray(f.options) || f.options.length === 0)) ||
             (f.id === "testName" && f.type !== "checkbox") ||
+            (f.id === "discountPercent" && f.readOnly === true) ||
             (f.id === "sampleCollectionTimeSlot" &&
               (!Array.isArray(f.options) ||
                 f.options.includes("06:00 AM - 07:00 AM") ||
@@ -182,6 +184,13 @@ export async function GET() {
               }
               if (updated.id === "testName" && updated.type !== "checkbox") {
                 updated = { ...updated, type: "checkbox" };
+              }
+              if (updated.id === "discountPercent" && updated.readOnly === true) {
+                updated = {
+                  ...updated,
+                  readOnly: false,
+                  placeholder: "Enter discount % or auto",
+                };
               }
               if (
                 updated.id === "sampleCollectionTimeSlot" &&

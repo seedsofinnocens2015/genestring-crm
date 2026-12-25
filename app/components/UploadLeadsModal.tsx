@@ -14,6 +14,11 @@ import {
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { getMonthFromDate, notifyLeadUpdated } from "@/lib/leadOptions";
+import {
+  calculateDiscountPercent,
+  calculateOfferedPriceFromDiscount,
+  normalizeDiscountPercentValue,
+} from "@/lib/testCatalog";
 
 interface UploadLeadsModalProps {
   isOpen: boolean;
@@ -308,8 +313,16 @@ export default function UploadLeadsModal({
         const tCount = getVal("Test Count", "testCount");
         const tPrice = getVal("Test Price", "testPrice");
         const tTotal = getVal("Total Test Price", "totalTestPrice", "Total Price");
-        const oPrice = getVal("Offered Price", "offeredPrice");
-        const dPct = getVal("Discount %", "Discount", "discountPercent");
+        let oPrice = getVal("Offered Price", "offeredPrice");
+        let dPct = getVal("Discount %", "Discount", "discountPercent");
+        if (tTotal && oPrice && !dPct) {
+          dPct = calculateDiscountPercent(tTotal, oPrice);
+        } else if (tTotal && dPct && !oPrice) {
+          oPrice = calculateOfferedPriceFromDiscount(tTotal, dPct);
+          dPct = normalizeDiscountPercentValue(dPct) || dPct;
+        } else if (dPct) {
+          dPct = normalizeDiscountPercentValue(dPct) || dPct;
+        }
         const followUp = parseAnyDate(getRawVal(
           "Follow Up Date",
           "followUpDate",
@@ -334,6 +347,7 @@ export default function UploadLeadsModal({
           "sampleCollectionDate"
         ));
         const sampleSlot = getVal(
+          "Appointment Booking Slot",
           "Sample Collection Time Slot",
           "sampleCollectionTimeSlot",
           "Time Slot"
@@ -451,7 +465,7 @@ export default function UploadLeadsModal({
         "Valid Status": "Valid",
         "Appointment Date": "02-Oct-26",
         "Sample Collection Date": "03-Oct-26",
-        "Sample Collection Time Slot": "09:00 - 09:30",
+        "Appointment Booking Slot": "09:00 - 09:30",
         "Notes": "Patient interested in home sample collection.",
       },
     ];
@@ -669,7 +683,7 @@ export default function UploadLeadsModal({
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Appointment Date</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Appointment Month</th>
                         <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Sample Collection Date</th>
-                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Sample Collection Time Slot</th>
+                        <th className="px-3 py-2.5 border-r border-slate-200 bg-slate-100">Appointment Booking Slot</th>
                         <th className="px-3 py-2.5 bg-slate-100">Notes</th>
                       </tr>
                     </thead>

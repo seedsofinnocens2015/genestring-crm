@@ -119,6 +119,38 @@ export function calculateDiscountPercent(
   return `${Number(clamped.toFixed(2))}%`;
 }
 
+export function normalizeDiscountPercentValue(
+  discountRaw?: string | number | null
+): string {
+  const discStr = String(discountRaw ?? "").replace(/[^0-9.-]/g, "").trim();
+  if (!discStr) return "";
+
+  const pct = Number(discStr);
+  if (!Number.isFinite(pct)) return "";
+
+  const clamped = Math.max(0, Math.min(100, pct));
+  return `${Number(clamped.toFixed(2))}%`;
+}
+
+export function calculateOfferedPriceFromDiscount(
+  totalPriceRaw?: string | number | null,
+  discountRaw?: string | number | null
+): string {
+  const totalStr = String(totalPriceRaw ?? "").replace(/[^0-9.-]/g, "").trim();
+  const discStr = String(discountRaw ?? "").replace(/[^0-9.-]/g, "").trim();
+  if (!totalStr || !discStr) return "";
+
+  const total = Number(totalStr);
+  const pct = Number(discStr);
+  if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(pct)) {
+    return "";
+  }
+
+  const clampedPct = Math.max(0, Math.min(100, pct));
+  const offered = total * (1 - clampedPct / 100);
+  return String(Number(offered.toFixed(2)));
+}
+
 function getTestItemInfo(
   name: string,
   activeProfileTestsByName: Map<string, TestItem>

@@ -164,7 +164,7 @@ const TABLE_COLUMNS: ColumnConfig[] = [
   { id: "appointmentDate", label: "Appointment Date" },
   { id: "appointmentMonth", label: "Appointment Month" },
   { id: "sampleCollectionDate", label: "Sample Collection Date" },
-  { id: "sampleCollectionTimeSlot", label: "Sample Collection Time Slot" },
+  { id: "sampleCollectionTimeSlot", label: "Appointment Booking Slot" },
   { id: "notes", label: "Notes" },
 ];
 
@@ -473,7 +473,7 @@ export default function MISLeadsPage() {
       if (visibleColumns.appointmentMonth) row["Appointment Month"] = lead.appointmentMonth || "-";
       if (visibleColumns.sampleCollectionDate) row["Sample Collection Date"] = lead.sampleCollectionDate || "-";
       if (visibleColumns.sampleCollectionTimeSlot) {
-        row["Sample Collection Time Slot"] = lead.sampleCollectionTimeSlot || "-";
+        row["Appointment Booking Slot"] = lead.sampleCollectionTimeSlot || "-";
       }
       if (visibleColumns.notes) row["Notes"] = lead.notes || "-";
 

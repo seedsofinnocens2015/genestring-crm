@@ -169,7 +169,7 @@ const TABLE_COLUMNS: ColumnConfig[] = [
   { id: "appointmentDate", label: "Appointment Date" },
   { id: "appointmentMonth", label: "Appointment Month" },
   { id: "sampleCollectionDate", label: "Sample Collection Date" },
-  { id: "sampleCollectionTimeSlot", label: "Sample Collection Time Slot" },
+  { id: "sampleCollectionTimeSlot", label: "Appointment Booking Slot" },
   { id: "notes", label: "Notes" },
 ];
 

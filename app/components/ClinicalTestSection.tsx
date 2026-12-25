@@ -9,9 +9,11 @@ import {
   PROFILE_TEST_NAMES,
   TestItem,
   calculateDiscountPercent,
+  calculateOfferedPriceFromDiscount,
   calculateSelectedTestsSummary,
   formatSelectedProfileNames,
   formatSelectedTestNames,
+  normalizeDiscountPercentValue,
   parseSelectedProfileNames,
   parseSelectedTestNames,
 } from "@/lib/testCatalog";
@@ -48,6 +50,9 @@ export default function ClinicalTestSection({
 }: ClinicalTestSectionProps) {
   const [profileSearchQuery, setProfileSearchQuery] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [lastEditedPricingField, setLastEditedPricingField] = useState<
+    "offered" | "discount"
+  >("offered");
 
   const labelClass =
     labelWeight === "bold"
@@ -223,7 +228,9 @@ export default function ClinicalTestSection({
         testCount: "",
         testPrice: "",
         totalTestPrice: "",
-        discountPercent: "",
+        ...(lastEditedPricingField === "discount"
+          ? { offeredPrice: "" }
+          : { discountPercent: "" }),
       });
       return;
     }
@@ -233,13 +240,25 @@ export default function ClinicalTestSection({
       nextProfiles
     );
     const nextTotalStr = String(totalPrice);
+    const pricingUpdates =
+      lastEditedPricingField === "discount" && discountPercent.trim()
+        ? {
+            discountPercent,
+            offeredPrice: calculateOfferedPriceFromDiscount(
+              nextTotalStr,
+              discountPercent
+            ),
+          }
+        : {
+            discountPercent: calculateDiscountPercent(nextTotalStr, offeredPrice),
+          };
     onUpdate({
       profileTestName: formattedProfiles,
       testName: formatSelectedTestNames(nextNames),
       testCount: String(totalCount),
       testPrice: nextTotalStr,
       totalTestPrice: nextTotalStr,
-      discountPercent: calculateDiscountPercent(nextTotalStr, offeredPrice),
+      ...pricingUpdates,
     });
   };
 
@@ -300,7 +319,9 @@ export default function ClinicalTestSection({
       testCount: "",
       testPrice: "",
       totalTestPrice: "",
-      discountPercent: "",
+      ...(lastEditedPricingField === "discount"
+        ? { offeredPrice: "" }
+        : { discountPercent: "" }),
     });
   };
 
@@ -356,6 +377,14 @@ export default function ClinicalTestSection({
   };
 
   const handleTotalPriceChange = (val: string) => {
+    if (readOnly) return;
+    if (lastEditedPricingField === "discount" && discountPercent.trim()) {
+      onUpdate({
+        totalTestPrice: val,
+        offeredPrice: calculateOfferedPriceFromDiscount(val, discountPercent),
+      });
+      return;
+    }
     onUpdate({
       totalTestPrice: val,
       discountPercent: calculateDiscountPercent(val, offeredPrice),
@@ -363,10 +392,38 @@ export default function ClinicalTestSection({
   };
 
   const handleOfferedPriceChange = (val: string) => {
+    if (readOnly) return;
+    setLastEditedPricingField("offered");
     onUpdate({
       offeredPrice: val,
       discountPercent: calculateDiscountPercent(totalTestPrice, val),
     });
+  };
+
+  const handleDiscountPercentChange = (val: string) => {
+    if (readOnly) return;
+    setLastEditedPricingField("discount");
+    const cleaned = val.replace(/[^0-9.%]/g, "");
+    onUpdate({
+      discountPercent: cleaned,
+      offeredPrice: calculateOfferedPriceFromDiscount(totalTestPrice, cleaned),
+    });
+  };
+
+  const handleDiscountPercentBlur = () => {
+    if (readOnly) return;
+    const normalized = normalizeDiscountPercentValue(discountPercent);
+    if (normalized) {
+      onUpdate({
+        discountPercent: normalized,
+        offeredPrice: calculateOfferedPriceFromDiscount(
+          totalTestPrice,
+          normalized
+        ),
+      });
+    } else if (discountPercent.trim()) {
+      onUpdate({ discountPercent: "", offeredPrice: "" });
+    }
   };
 
   return (
@@ -460,7 +517,22 @@ export default function ClinicalTestSection({
                           <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200">
                             {pkg.tests.length} tests
                           </span>
-                          <span className="font-semibold text-[#2A7146] min-w-[48px] text-right">
+                          {pkg.discountPrice < pkg.totalPrice && (
+                            <span
+                              className="text-gray-400 line-through"
+                              title="Original Price"
+                            >
+                              ₹{pkg.totalPrice}
+                            </span>
+                          )}
+                          <span
+                            className="font-semibold text-[#2A7146] min-w-[48px] text-right"
+                            title={
+                              pkg.discountPrice < pkg.totalPrice
+                                ? "Full Profile Discount Price"
+                                : "Original Price"
+                            }
+                          >
                             ₹{pkg.discountPrice}
                           </span>
                         </span>
@@ -491,9 +563,20 @@ export default function ClinicalTestSection({
                 {selectionSummary.fullProfileNames.length}/
                 {activeRealProfiles.length}
               </span>
+              {selectionSummary.originalPrice > 0 && (
+                <>
+                  <span className="opacity-40">•</span>
+                  <span className="font-semibold">
+                    Original Price: ₹{selectionSummary.originalPrice}
+                  </span>
+                </>
+              )}
               <span className="opacity-40">•</span>
               <span className="font-semibold">
-                Calculated Total: ₹{selectionSummary.totalPrice}
+                {selectionSummary.isFullProfile
+                  ? "Full Profile Total"
+                  : "Calculated Total"}
+                : ₹{selectionSummary.totalPrice}
               </span>
               {!selectionSummary.isFullProfile && selectedNames.length > 0 && (
                 <>
@@ -513,26 +596,39 @@ export default function ClinicalTestSection({
                 <span>Selected Profiles ({selectedProfiles.length})</span>
               </div>
               <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
-                {selectedProfiles.map((name) => (
-                  <span
-                    key={name}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] text-[#2A7146] font-semibold"
-                  >
-                    <span className="truncate max-w-[220px]" title={name}>
-                      {name}
+                {selectedProfiles.map((name) => {
+                  const pkg = PROFILE_MAP[name];
+                  return (
+                    <span
+                      key={name}
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] text-[#2A7146] font-semibold"
+                    >
+                      <span className="truncate max-w-[200px]" title={name}>
+                        {name}
+                      </span>
+                      {pkg && pkg.discountPrice < pkg.totalPrice && (
+                        <span className="font-mono text-[10px] text-gray-400 line-through">
+                          ₹{pkg.totalPrice}
+                        </span>
+                      )}
+                      {pkg && (
+                        <span className="font-mono text-[10px] font-bold text-[#2A7146]">
+                          ₹{pkg.discountPrice}
+                        </span>
+                      )}
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleProfile(name)}
+                          className="text-[#2A7146]/70 hover:text-rose-600 cursor-pointer"
+                          aria-label={`Remove profile ${name}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
                     </span>
-                    {!readOnly && (
-                      <button
-                        type="button"
-                        onClick={() => handleToggleProfile(name)}
-                        className="text-[#2A7146]/70 hover:text-rose-600 cursor-pointer"
-                        aria-label={`Remove profile ${name}`}
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </span>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -766,9 +862,15 @@ export default function ClinicalTestSection({
               type="text"
               name="discountPercent"
               value={discountPercent}
-              readOnly
-              placeholder="Auto-calculated"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[#2A7146] text-xs font-mono font-bold placeholder-slate-400 focus:outline-none cursor-not-allowed"
+              readOnly={readOnly}
+              onChange={(e) => handleDiscountPercentChange(e.target.value)}
+              onBlur={handleDiscountPercentBlur}
+              placeholder="Enter discount % or auto"
+              className={`w-full px-3.5 py-2.5 border rounded-xl text-[#2A7146] text-xs font-mono font-bold placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2A7146] focus:border-[#2A7146] ${
+                readOnly
+                  ? "bg-slate-50 border-slate-200 cursor-default"
+                  : "bg-white border-slate-300"
+              }`}
             />
           </div>
         </div>

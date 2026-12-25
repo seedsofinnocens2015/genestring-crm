@@ -295,8 +295,8 @@ export const DEFAULT_FORM_FIELDS: IFormField[] = [
     order: 7,
     required: false,
     isSystem: true,
-    readOnly: true,
-    placeholder: "Auto-calculated",
+    readOnly: false,
+    placeholder: "Enter discount % or auto",
     enabled: true,
   },
 
@@ -355,7 +355,7 @@ export const DEFAULT_FORM_FIELDS: IFormField[] = [
   },
   {
     id: "sampleCollectionTimeSlot",
-    label: "Sample Collection Time Slot (Drop Down)",
+    label: "Appointment Booking Slot (Drop Down)",
     type: "select",
     section: 4,
     order: 6,

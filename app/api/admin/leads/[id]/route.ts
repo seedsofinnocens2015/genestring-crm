@@ -233,7 +233,7 @@ export async function PUT(
       appointmentDate: "Appointment Date",
       appointmentMonth: "Appointment Month",
       sampleCollectionDate: "Sample Collection Date",
-      sampleCollectionTimeSlot: "Sample Collection Time Slot",
+      sampleCollectionTimeSlot: "Appointment Booking Slot",
       teleconsultationSlot: "Teleconsultation Slot",
       consultationCharges: "Consultation Charges",
       surgeryDate: "Surgery Date",
