@@ -773,7 +773,7 @@ export default function TeamLeaderMemberDetailPage({
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {assignedToThisAgent.slice(0, 50).map((l: any) => (
-                      <tr key={l.uniqueId || l._id} className="hover:bg-slate-50 transition-colors">
+                      <tr key={l._id || l.uniqueId} className="hover:bg-slate-50 transition-colors">
                         <td className="py-2.5 px-3 font-mono font-semibold text-[#2A7146]">
                           {l.uniqueId}
                         </td>
@@ -796,7 +796,7 @@ export default function TeamLeaderMemberDetailPage({
                         </td>
                         <td className="py-2.5 px-3 text-right">
                           <Link
-                            href={`/team-leader/leads/${l.uniqueId}`}
+                            href={`/team-leader/leads/${l._id || l.uniqueId}`}
                             className="text-[#2A7146] hover:text-[#235e3a] hover:underline font-semibold"
                           >
                             View Lead
@@ -1071,7 +1071,7 @@ export default function TeamLeaderMemberDetailPage({
                             </td>
                             <td className="py-2 px-3">
                               <Link
-                                href={`/team-leader/leads/${lead.uniqueId || lead._id}`}
+                                href={`/team-leader/leads/${lead._id || lead.uniqueId}`}
                                 className="text-[#2A7146] hover:text-[#235e3a] text-xs font-semibold inline-flex items-center gap-1"
                               >
                                 <span>Edit</span>

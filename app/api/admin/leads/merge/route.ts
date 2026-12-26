@@ -62,12 +62,10 @@ export async function POST(req: Request) {
 
     const isValidObjectId = (id: string) => /^[0-9a-fA-F]{24}$/.test(id);
 
-    // 1. Fetch Master Lead (safely by uniqueId or valid ObjectId)
-    const masterQueryConditions: any[] = [{ uniqueId: masterLeadId }];
-    if (isValidObjectId(masterLeadId)) {
-      masterQueryConditions.push({ _id: masterLeadId });
-    }
-    const masterLead = await Lead.findOne({ $or: masterQueryConditions });
+    // 1. Fetch Master Lead (prefer exact ObjectId when valid)
+    const masterLead = isValidObjectId(masterLeadId)
+      ? (await Lead.findById(masterLeadId)) || (await Lead.findOne({ uniqueId: masterLeadId }))
+      : await Lead.findOne({ uniqueId: masterLeadId });
 
     if (!masterLead) {
       return NextResponse.json(
@@ -76,14 +74,24 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. Fetch Other Leads to be merged (safely by uniqueId or valid ObjectId)
+    // 2. Fetch Other Leads to be merged (safely by ObjectId or uniqueId, excluding masterLead)
     const validOtherObjectIds = otherLeadIds.filter((id: string) => isValidObjectId(id));
-    const otherQueryConditions: any[] = [{ uniqueId: { $in: otherLeadIds } }];
+    const nonObjectIdOtherIds = otherLeadIds.filter((id: string) => !isValidObjectId(id));
+    const otherQueryConditions: any[] = [];
     if (validOtherObjectIds.length > 0) {
       otherQueryConditions.push({ _id: { $in: validOtherObjectIds } });
     }
+    if (nonObjectIdOtherIds.length > 0) {
+      otherQueryConditions.push({ uniqueId: { $in: nonObjectIdOtherIds } });
+    }
 
-    const otherLeads = await Lead.find({ $or: otherQueryConditions });
+    const otherLeads =
+      otherQueryConditions.length > 0
+        ? await Lead.find({
+            _id: { $ne: masterLead._id },
+            $or: otherQueryConditions,
+          })
+        : [];
 
     if (otherLeads.length === 0) {
       return NextResponse.json(

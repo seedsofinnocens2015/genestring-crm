@@ -13,6 +13,10 @@ import {
   getLastInvalidationTimestamp,
   invalidateDashboardCache,
 } from "@/lib/cacheInvalidation";
+import {
+  previewNextUniqueId,
+  allocateUniqueIdForNewLead,
+} from "@/lib/uniqueIdGenerator";
 
 export const dynamic = "force-dynamic";
 
@@ -30,36 +34,6 @@ async function verifyAuth() {
   } catch {
     return null;
   }
-}
-
-async function getNextUniqueId(): Promise<string> {
-  // Check the most recent leads first instead of scanning all documents
-  const recentLeads = await Lead.find(
-    { uniqueId: { $regex: /^SC-\d+$/i } },
-    { uniqueId: 1 }
-  )
-    .sort({ createdAt: -1 })
-    .limit(10)
-    .lean();
-
-  let maxNum = 0;
-  for (const l of recentLeads) {
-    if (l.uniqueId) {
-      const match = l.uniqueId.match(/^SC-(\d+)$/i);
-      if (match) {
-        const num = parseInt(match[1], 10);
-        if (num > maxNum) maxNum = num;
-      }
-    }
-  }
-
-  // Fallback: If no recent matches found, use fast collection metadata count + 1
-  if (maxNum === 0) {
-    const totalCount = await Lead.estimatedDocumentCount();
-    return `SC-${totalCount + 1}`;
-  }
-
-  return `SC-${maxNum + 1}`;
 }
 
 // Table columns projection: excludes heavy auditLogs, notesHistory, and unnecessary nested data
@@ -83,6 +57,15 @@ export async function GET(req: Request) {
     await connectDB();
 
     const { searchParams } = new URL(req.url);
+    const nextIdOnly = searchParams.get("nextIdOnly");
+    if (nextIdOnly === "1") {
+      const nextUniqueId = await previewNextUniqueId();
+      return NextResponse.json(
+        { nextUniqueId },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
+
     const view = searchParams.get("view"); // e.g. "dashboard" or "table"
     const pageParam = searchParams.get("page");
     const limitParam = searchParams.get("limit");
@@ -198,7 +181,7 @@ export async function GET(req: Request) {
             ? Lead.countDocuments(query).collation({ locale: "en", strength: 2 })
             : Lead.countDocuments(query))
         : Promise.resolve(-1),
-      getNextUniqueId(),
+      previewNextUniqueId(),
     ]);
 
     const resolvedTotalCount = totalCount === -1 ? leads.length : totalCount;
@@ -307,9 +290,7 @@ export async function POST(req: Request) {
 
     await connectDB();
 
-    if (!uniqueId || !uniqueId.trim()) {
-      uniqueId = await getNextUniqueId();
-    }
+    uniqueId = await allocateUniqueIdForNewLead(uniqueId);
 
     const finalMobile = (mobileNumber || phoneNumber || "").trim();
     const finalDate = (date || "").trim();

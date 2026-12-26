@@ -999,7 +999,7 @@ export default function AgentDashboard() {
                           </td>
                           <td className="py-2 px-3">
                             <Link
-                              href={`/agent/leads/${lead.uniqueId || lead._id}`}
+                              href={`/agent/leads/${lead._id || lead.uniqueId}`}
                               className="text-[#2A7146] hover:text-[#235e3a] text-xs font-semibold inline-flex items-center gap-1"
                             >
                               <span>Edit</span>

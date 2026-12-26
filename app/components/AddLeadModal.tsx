@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   X,
   UserPlus,
@@ -64,6 +64,7 @@ export default function AddLeadModal({
   const [pincodeStatus, setPincodeStatus] = useState<"idle" | "loading" | "matched" | "not_found">("idle");
 
   const [leadTimestamp, setLeadTimestamp] = useState<string>(getFormattedTimestamp());
+  const uniqueIdEditedRef = useRef(false);
 
   const getInitialFormData = (uid = suggestedUniqueId || "SC-1", caller = defaultCallerName || "") => ({
     uniqueId: uid,
@@ -127,10 +128,30 @@ export default function AddLeadModal({
       setPincodeStatus("idle");
 
       // Fresh clean reset of all fields without stale inputs
+      uniqueIdEditedRef.current = false;
       setFormData(getInitialFormData(suggestedUniqueId || "SC-1", defaultCallerName || ""));
       setError("");
 
+      let isCancelled = false;
+
       const fetchCallersAndLeads = async () => {
+        try {
+          const nextRes = await fetch("/api/admin/leads?nextIdOnly=1", {
+            cache: "no-store",
+          });
+          if (nextRes.ok && !isCancelled) {
+            const nextData = await nextRes.json();
+            if (nextData.nextUniqueId && !uniqueIdEditedRef.current) {
+              setFormData((prev) => ({
+                ...prev,
+                uniqueId: nextData.nextUniqueId,
+              }));
+            }
+          }
+        } catch {
+          // keep fallback suggestedUniqueId
+        }
+
         try {
           const cfgRes = await fetch("/api/admin/form-config");
           if (cfgRes.ok) {
@@ -177,6 +198,9 @@ export default function AddLeadModal({
         }
       };
       fetchCallersAndLeads();
+      return () => {
+        isCancelled = true;
+      };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, suggestedUniqueId, defaultCallerName]);
@@ -249,10 +273,10 @@ export default function AddLeadModal({
       return mob.includes(rawInput) || alt.includes(rawInput);
     });
 
-    const seenIds = new Set(localMatches.map((l) => l.uniqueId || l._id));
+    const seenIds = new Set(localMatches.map((l) => l._id || l.uniqueId));
     const merged = [...localMatches];
     for (const dup of serverMobileDuplicates) {
-      const id = dup.uniqueId || dup._id;
+      const id = dup._id || dup.uniqueId;
       if (!seenIds.has(id)) {
         seenIds.add(id);
         merged.push(dup);
@@ -271,10 +295,10 @@ export default function AddLeadModal({
       return mob.includes(rawInput) || alt.includes(rawInput);
     });
 
-    const seenIds = new Set(localMatches.map((l) => l.uniqueId || l._id));
+    const seenIds = new Set(localMatches.map((l) => l._id || l.uniqueId));
     const merged = [...localMatches];
     for (const dup of serverAlternateDuplicates) {
-      const id = dup.uniqueId || dup._id;
+      const id = dup._id || dup.uniqueId;
       if (!seenIds.has(id)) {
         seenIds.add(id);
         merged.push(dup);
@@ -292,6 +316,9 @@ export default function AddLeadModal({
     >
   ) => {
     const { name, value } = e.target;
+    if (name === "uniqueId") {
+      uniqueIdEditedRef.current = true;
+    }
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -697,7 +724,7 @@ export default function AddLeadModal({
                             </div>
                           </div>
                           <a
-                            href={`/admin/leads/${dup.uniqueId || dup._id}`}
+                            href={`/admin/leads/${dup._id || dup.uniqueId}`}
                             rel="noopener noreferrer"
                             className="p-1 rounded bg-white hover:bg-slate-200 text-[#2A7146] shrink-0 border border-slate-200"
                             title="View Lead in New Tab"
@@ -771,7 +798,7 @@ export default function AddLeadModal({
                             </div>
                           </div>
                           <a
-                            href={`/admin/leads/${dup.uniqueId || dup._id}`}
+                            href={`/admin/leads/${dup._id || dup.uniqueId}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1 rounded bg-white hover:bg-slate-200 text-[#2A7146] shrink-0 border border-slate-200"

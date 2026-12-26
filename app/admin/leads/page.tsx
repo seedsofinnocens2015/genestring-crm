@@ -458,7 +458,7 @@ export default function AdminLeadsPage() {
   };
 
   const handleSelectAllFiltered = () => {
-    const allIds = filteredLeads.map((l) => l.uniqueId || l._id).filter(Boolean);
+    const allIds = filteredLeads.map((l) => l._id || l.uniqueId).filter(Boolean);
     setSelectedLeadIds(new Set(allIds));
   };
 
@@ -482,7 +482,7 @@ export default function AdminLeadsPage() {
     if (bulkScope === "selected") {
       targetIds = Array.from(selectedLeadIds);
     } else if (bulkScope === "all") {
-      targetIds = filteredLeads.map((l) => l.uniqueId || l._id).filter(Boolean);
+      targetIds = filteredLeads.map((l) => l._id || l.uniqueId).filter(Boolean);
     } else if (bulkScope === "count") {
       const count = parseInt(bulkCountInput, 10);
       if (isNaN(count) || count <= 0) {
@@ -490,7 +490,7 @@ export default function AdminLeadsPage() {
         setTimeout(() => setToastMessage(""), 4000);
         return;
       }
-      targetIds = filteredLeads.slice(0, count).map((l) => l.uniqueId || l._id).filter(Boolean);
+      targetIds = filteredLeads.slice(0, count).map((l) => l._id || l.uniqueId).filter(Boolean);
     }
 
     if (targetIds.length === 0) {
@@ -604,7 +604,7 @@ export default function AdminLeadsPage() {
 
   // Selected leads list for merge modal
   const leadsToMerge = useMemo(() => {
-    return leads.filter((l) => selectedLeadIds.has(l.uniqueId || l._id));
+    return leads.filter((l) => selectedLeadIds.has(l._id || l.uniqueId));
   }, [leads, selectedLeadIds]);
 
   const handleOpenMergeModal = () => {
@@ -619,12 +619,12 @@ export default function AdminLeadsPage() {
       return;
     }
 
-    const currentLeadsToMerge = leads.filter((l) => selectedLeadIds.has(l.uniqueId || l._id));
+    const currentLeadsToMerge = leads.filter((l) => selectedLeadIds.has(l._id || l.uniqueId));
     if (currentLeadsToMerge.length === 0) return;
 
     // Default master lead is the first one
     const defaultMaster = currentLeadsToMerge[0];
-    const defaultMasterId = defaultMaster.uniqueId || defaultMaster._id;
+    const defaultMasterId = defaultMaster._id || defaultMaster.uniqueId;
     setMasterLeadId(defaultMasterId);
 
     // Initialize selected merge values with Master Lead's values
@@ -642,7 +642,7 @@ export default function AdminLeadsPage() {
 
   const handleSetMasterLead = (leadId: string) => {
     setMasterLeadId(leadId);
-    const targetLead = leadsToMerge.find((l) => (l.uniqueId || l._id) === leadId);
+    const targetLead = leadsToMerge.find((l) => (l._id || l.uniqueId) === leadId);
     if (!targetLead) return;
 
     // Auto-select all fields of this lead as the default
@@ -662,7 +662,7 @@ export default function AdminLeadsPage() {
   };
 
   const handleSelectAllFieldsFromLead = (leadId: string) => {
-    const targetLead = leadsToMerge.find((l) => (l.uniqueId || l._id) === leadId);
+    const targetLead = leadsToMerge.find((l) => (l._id || l.uniqueId) === leadId);
     if (!targetLead) return;
 
     const updated = { ...selectedMergeValues };
@@ -681,7 +681,7 @@ export default function AdminLeadsPage() {
     }
 
     const otherIds = leadsToMerge
-      .map((l) => l.uniqueId || l._id)
+      .map((l) => l._id || l.uniqueId)
       .filter((id) => id !== masterLeadId);
 
     if (otherIds.length === 0) {
@@ -737,7 +737,7 @@ export default function AdminLeadsPage() {
 
   // Save scroll position when navigating to a lead
   const handleOpenLead = (lead: any) => {
-    const id = lead.uniqueId || lead._id;
+    const id = lead._id || lead.uniqueId;
     try {
       if (id) {
         sessionStorage.setItem("crm_last_viewed_lead_admin", id);
@@ -1014,7 +1014,7 @@ export default function AdminLeadsPage() {
     setDeleting(true);
 
     try {
-      const targetId = leadToDelete.uniqueId || leadToDelete._id;
+      const targetId = leadToDelete._id || leadToDelete.uniqueId;
       const res = await fetch(`/api/admin/leads/${targetId}`, {
         method: "DELETE",
       });
@@ -1025,7 +1025,7 @@ export default function AdminLeadsPage() {
       }
 
       setLeads((prev) =>
-        prev.filter((l) => (l.uniqueId || l._id) !== targetId)
+        prev.filter((l) => (l._id || l.uniqueId) !== targetId)
       );
       notifyLeadUpdated();
       setToastMessage(`Lead ${leadToDelete.uniqueId || "record"} deleted successfully!`);
@@ -1273,7 +1273,7 @@ export default function AdminLeadsPage() {
 
         // Find which page the lead is located on
         const leadIndex = filteredLeads.findIndex(
-          (l) => (l.uniqueId || l._id) === savedLeadId || l._id === savedLeadId || l.uniqueId === savedLeadId
+          (l) => (l._id || l.uniqueId) === savedLeadId || l._id === savedLeadId || l.uniqueId === savedLeadId
         );
         if (leadIndex !== -1) {
           const targetPage = Math.floor(leadIndex / pageSize) + 1;
@@ -1594,11 +1594,11 @@ export default function AdminLeadsPage() {
                       type="checkbox"
                       checked={
                         paginatedLeads.length > 0 &&
-                        paginatedLeads.every((l) => selectedLeadIds.has(l.uniqueId || l._id))
+                        paginatedLeads.every((l) => selectedLeadIds.has(l._id || l.uniqueId))
                       }
                       onChange={() =>
                         handleToggleSelectAllPage(
-                          paginatedLeads.map((l) => l.uniqueId || l._id).filter(Boolean)
+                          paginatedLeads.map((l) => l._id || l.uniqueId).filter(Boolean)
                         )
                       }
                       className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-[#2A7146] focus:ring-[#2A7146] focus:ring-offset-slate-900 cursor-pointer"
@@ -1788,11 +1788,11 @@ export default function AdminLeadsPage() {
                           type="checkbox"
                           checked={
                             paginatedLeads.length > 0 &&
-                            paginatedLeads.every((l) => selectedLeadIds.has(l.uniqueId || l._id))
+                            paginatedLeads.every((l) => selectedLeadIds.has(l._id || l.uniqueId))
                           }
                           onChange={() =>
                             handleToggleSelectAllPage(
-                              paginatedLeads.map((l) => l.uniqueId || l._id).filter(Boolean)
+                              paginatedLeads.map((l) => l._id || l.uniqueId).filter(Boolean)
                             )
                           }
                           className="w-4 h-4 rounded border-slate-300 text-[#2A7146] focus:ring-[#2A7146] cursor-pointer"
@@ -1827,7 +1827,7 @@ export default function AdminLeadsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {paginatedLeads.map((lead) => {
-                      const leadId = lead.uniqueId || lead._id;
+                      const leadId = lead._id || lead.uniqueId;
                       const isHighlighted = highlightedLeadId === leadId;
                       const isSelected = selectedLeadIds.has(leadId);
                       return (
@@ -2551,7 +2551,7 @@ export default function AdminLeadsPage() {
                           Lead Fields
                         </th>
                         {leadsToMerge.map((lead) => {
-                          const id = lead.uniqueId || lead._id;
+                          const id = lead._id || lead.uniqueId;
                           const isMaster = masterLeadId === id;
                           return (
                             <th
@@ -2621,7 +2621,7 @@ export default function AdminLeadsPage() {
 
                           {/* Values across leads */}
                           {leadsToMerge.map((lead) => {
-                            const leadId = lead.uniqueId || lead._id;
+                            const leadId = lead._id || lead.uniqueId;
                             const isChosen = selectedMergeValues[key]?.sourceLeadId === leadId;
                             const rawVal = lead[key];
                             const displayVal = rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== "" ? String(rawVal) : "-";
@@ -2667,7 +2667,7 @@ export default function AdminLeadsPage() {
                           <User className="w-4 h-4 text-[#2A7146]" />
                           <span>
                             Merged Lead Result (Master:{" "}
-                            {leadsToMerge.find((l) => (l.uniqueId || l._id) === masterLeadId)?.patientName || masterLeadId}
+                            {leadsToMerge.find((l) => (l._id || l.uniqueId) === masterLeadId)?.patientName || masterLeadId}
                             )
                           </span>
                         </th>
@@ -2687,7 +2687,7 @@ export default function AdminLeadsPage() {
                         const item = selectedMergeValues[key];
                         const val = item?.value;
                         const displayVal = val !== undefined && val !== null && String(val).trim() !== "" ? String(val) : "-";
-                        const sourceLead = leadsToMerge.find((l) => (l.uniqueId || l._id) === item?.sourceLeadId);
+                        const sourceLead = leadsToMerge.find((l) => (l._id || l.uniqueId) === item?.sourceLeadId);
 
                         return (
                           <tr key={key} className="hover:bg-slate-50/70">
@@ -2779,13 +2779,13 @@ export default function AdminLeadsPage() {
             {/* List of leads being merged */}
             <div className="text-xs text-slate-800 leading-relaxed font-semibold max-h-36 overflow-y-auto bg-slate-50 p-3 rounded-lg border border-slate-200">
               {leadsToMerge
-                .filter((l) => (l.uniqueId || l._id) !== masterLeadId)
+                .filter((l) => (l._id || l.uniqueId) !== masterLeadId)
                 .map((l) => l.patientName || l.mobileNumber || l.uniqueId)
                 .join(", ")}{" "}
               will be merged into{" "}
               <span className="text-[#2A7146] font-bold">
-                {leadsToMerge.find((l) => (l.uniqueId || l._id) === masterLeadId)?.patientName ||
-                  leadsToMerge.find((l) => (l.uniqueId || l._id) === masterLeadId)?.mobileNumber ||
+                {leadsToMerge.find((l) => (l._id || l.uniqueId) === masterLeadId)?.patientName ||
+                  leadsToMerge.find((l) => (l._id || l.uniqueId) === masterLeadId)?.mobileNumber ||
                   masterLeadId}
               </span>
             </div>

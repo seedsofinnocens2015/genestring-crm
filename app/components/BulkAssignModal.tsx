@@ -136,7 +136,7 @@ export default function BulkAssignModal({
 
   // Select all visible filtered leads
   const handleSelectAll = () => {
-    const allFilteredIds = filteredPool.map((l) => l.uniqueId || l._id || "");
+    const allFilteredIds = filteredPool.map((l) => l._id || l.uniqueId || "");
     const areAllSelected = allFilteredIds.every((id) => selectedIds.has(id));
 
     if (areAllSelected) {
@@ -150,7 +150,7 @@ export default function BulkAssignModal({
   const handleQuickSelect = (count: number) => {
     const ids = filteredPool
       .slice(0, count)
-      .map((l) => l.uniqueId || l._id || "");
+      .map((l) => l._id || l.uniqueId || "");
     setSelectedIds(new Set(ids));
   };
 
@@ -195,7 +195,7 @@ export default function BulkAssignModal({
 
   const isAllSelected =
     filteredPool.length > 0 &&
-    filteredPool.every((l) => selectedIds.has(l.uniqueId || l._id || ""));
+    filteredPool.every((l) => selectedIds.has(l._id || l.uniqueId || ""));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
@@ -352,7 +352,7 @@ export default function BulkAssignModal({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredPool.map((lead) => {
-                    const id = lead.uniqueId || lead._id || "";
+                    const id = lead._id || lead.uniqueId || "";
                     const isSelected = selectedIds.has(id);
                     return (
                       <tr

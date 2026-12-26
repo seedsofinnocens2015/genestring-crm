@@ -11,6 +11,7 @@ import {
   SUB_DISPOSITIONS_MAP,
 } from "@/lib/leadOptions";
 import { invalidateDashboardCache } from "@/lib/cacheInvalidation";
+import { getMaxScNumericId, syncUniqueIdCounter } from "@/lib/uniqueIdGenerator";
 
 export const dynamic = "force-dynamic";
 
@@ -135,17 +136,7 @@ export async function POST(req: Request) {
     }
 
     // 3. Determine current highest SC- number in database
-    const existingLeads = await Lead.find({}, { uniqueId: 1 }).lean();
-    let maxNum = 0;
-    for (const l of existingLeads) {
-      if (l.uniqueId) {
-        const match = l.uniqueId.match(/^SC-(\d+)$/i);
-        if (match) {
-          const num = parseInt(match[1], 10);
-          if (num > maxNum) maxNum = num;
-        }
-      }
-    }
+    let maxNum = await getMaxScNumericId();
 
     // Fetch valid agent member names from database
     const activeMembers = await User.find({ status: { $ne: "inactive" } }, { name: 1 }).lean();
@@ -293,6 +284,7 @@ export async function POST(req: Request) {
     });
 
     const inserted = await Lead.insertMany(leadsToInsert);
+    await syncUniqueIdCounter(maxNum);
     const nextUniqueId = `SC-${maxNum + 1}`;
 
     // Invalidate dashboard stats cache immediately upon bulk import

@@ -382,7 +382,7 @@ export default function MISLeadsPage() {
 
   // Save scroll position when navigating to a lead
   const handleOpenLead = (lead: any) => {
-    const id = lead.uniqueId || lead._id;
+    const id = lead._id || lead.uniqueId;
     try {
       if (id) {
         sessionStorage.setItem("crm_last_viewed_lead_mis", id);
@@ -841,7 +841,7 @@ export default function MISLeadsPage() {
 
         // Find which page the lead is located on
         const leadIndex = filteredLeads.findIndex(
-          (l) => (l.uniqueId || l._id) === savedLeadId || l._id === savedLeadId || l.uniqueId === savedLeadId
+          (l) => (l._id || l.uniqueId) === savedLeadId || l._id === savedLeadId || l.uniqueId === savedLeadId
         );
         if (leadIndex !== -1) {
           const targetPage = Math.floor(leadIndex / pageSize) + 1;
@@ -1177,7 +1177,7 @@ export default function MISLeadsPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {paginatedLeads.map((lead) => {
-                      const leadId = lead.uniqueId || lead._id;
+                      const leadId = lead._id || lead.uniqueId;
                       const isHighlighted = highlightedLeadId === leadId;
                       return (
                       <tr

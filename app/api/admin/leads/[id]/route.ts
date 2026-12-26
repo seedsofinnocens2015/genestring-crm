@@ -96,12 +96,9 @@ export async function PUT(
 
     await connectDB();
 
-    let query: any = { uniqueId: id };
-    if (mongoose.Types.ObjectId.isValid(id)) {
-      query = { $or: [{ _id: id }, { uniqueId: id }] };
-    }
-
-    const existingLead = await Lead.findOne(query);
+    const existingLead = mongoose.Types.ObjectId.isValid(id)
+      ? (await Lead.findById(id)) || (await Lead.findOne({ uniqueId: id }))
+      : await Lead.findOne({ uniqueId: id });
     if (!existingLead) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
@@ -319,7 +316,7 @@ export async function PUT(
     }
 
     const updatedLead = await Lead.findOneAndUpdate(
-      query,
+      { _id: existingLead._id },
       { $set: body },
       { new: true, runValidators: true }
     );
@@ -362,12 +359,9 @@ export async function DELETE(
     const { id } = await params;
     await connectDB();
 
-    let query: any = { uniqueId: id };
-    if (mongoose.Types.ObjectId.isValid(id)) {
-      query = { $or: [{ _id: id }, { uniqueId: id }] };
-    }
-
-    const deleted = await Lead.findOneAndDelete(query);
+    const deleted = mongoose.Types.ObjectId.isValid(id)
+      ? (await Lead.findByIdAndDelete(id)) || (await Lead.findOneAndDelete({ uniqueId: id }))
+      : await Lead.findOneAndDelete({ uniqueId: id });
     if (!deleted) {
       return NextResponse.json({ error: "Lead not found" }, { status: 404 });
     }
